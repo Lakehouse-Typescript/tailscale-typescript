@@ -1,6 +1,8 @@
-# tailscale-typescript
+# Tailscale TypeScript — Tailnet automation and local networks
 
-Run a private three-node network on a laptop, automate a tailnet, or connect an application to a local Tailscale daemon.
+Automate a Tailscale network, connect to a local daemon, or run a private three-node mesh from TypeScript. Start a test network on your laptop or use the typed client to manage a hosted tailnet.
+
+[Quick start](#run-the-demo) · [Features](https://github.com/Lakehouse-Typescript/tailscale-typescript/blob/main/FEATURES.md) · [Local network](docs/local.md) · [API](docs/api.md) · [CLI](#command-line)
 
 | Entry point | What it does |
 | --- | --- |
@@ -9,7 +11,7 @@ Run a private three-node network on a laptop, automate a tailnet, or connect an 
 | `tailscale-typescript/control` | In-memory, single-host coordination server with MagicDNS, port grants, a DERP relay and STUN |
 | `tailscale` | Command line for local networks, daemon status and management API calls |
 
-The implementation uses TypeScript for coordination and relaying. The official `tailscaled` process provides WireGuard, peer discovery, and the userspace network stack. The local server is experimental and designed for development with trusted processes on one machine.
+The implementation uses TypeScript for coordination and relaying. The official `tailscaled` process provides WireGuard, peer discovery, and the userspace network stack. Use the experimental local server for development with trusted processes on one machine.
 
 ## Run the demo
 

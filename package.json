@@ -1,7 +1,7 @@
 {
   "name": "tailscale-typescript",
   "version": "0.1.0",
-  "description": "A typed Tailscale API client, local coordination server, userspace node manager and CLI.",
+  "description": "Automate a Tailscale network, connect to a local daemon, or run a private three-node mesh from TypeScript.",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
