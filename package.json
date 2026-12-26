@@ -54,5 +54,13 @@
   },
   "dependencies": {
     "tweetnacl": ">=1.0.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Lakehouse-Typescript/tailscale-typescript.git"
+  },
+  "homepage": "https://github.com/Lakehouse-Typescript/tailscale-typescript#readme",
+  "bugs": {
+    "url": "https://github.com/Lakehouse-Typescript/tailscale-typescript/issues"
   }
 }
