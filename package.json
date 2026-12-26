@@ -1,0 +1,58 @@
+{
+  "name": "tailscale-typescript",
+  "version": "0.1.0",
+  "description": "A typed Tailscale API client, local coordination server, userspace node manager and CLI.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "files": [
+    "dist",
+    "docs",
+    "NOTICE",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./local": {
+      "types": "./dist/local/index.d.ts",
+      "default": "./dist/local/index.js"
+    },
+    "./control": {
+      "types": "./dist/control/index.d.ts",
+      "default": "./dist/control/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "tailscale": "dist/cli.js",
+    "tailscale-ts": "dist/cli.js",
+    "tailscale-typescript": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && node -e \"require('node:fs').chmodSync('dist/cli.js',0o755)\"",
+    "typecheck": "tsc --noEmit",
+    "generate": "node scripts/generate.mjs",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "test:interop": "npm run build && PATH=\"$PATH:$PWD/.local/bin\" node --test test/interop.mjs",
+    "bench": "npm run build && PATH=\"$PATH:$PWD/.local/bin\" node scripts/benchmark.mjs",
+    "prepack": "npm run build",
+    "demo": "npm run build && PATH=\"$PATH:$PWD/.local/bin\" node dist/cli.js demo",
+    "check": "npm run typecheck && npm test",
+    "format:check": "prettier --check \"src/**/*.ts\" \"test/*\" \"scripts/*.mjs\""
+  },
+  "devDependencies": {
+    "@types/node": ">=22.15.0",
+    "prettier": ">=3.5.0",
+    "typescript": ">=5.8.0",
+    "yaml": ">=2.8.0"
+  },
+  "dependencies": {
+    "tweetnacl": ">=1.0.3"
+  }
+}

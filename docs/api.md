@@ -1,0 +1,65 @@
+# Management API
+
+The management client uses the operation names in the [official API schema](https://api.tailscale.com/api/v2?outputOpenapiSchema=true). The snapshot covers 93 operations on 60 paths. Use `operations` to enumerate names and `describe(name)` for HTTP methods, paths and parameters. `Inputs`, `Outputs` and `Schemas` expose the generated TypeScript contracts. Each operation accepts a single input object followed by optional request settings.
+
+## Authentication
+
+```ts
+import { TailscaleClient } from "tailscale-typescript";
+
+const api = new TailscaleClient({
+  oauth: {
+    clientId: process.env.TS_CLIENT_ID!,
+    clientSecret: process.env.TS_CLIENT_SECRET!,
+  },
+  tailnet: "-",
+  timeoutMs: 15_000,
+  retries: 2,
+});
+const response = await api.request("listTailnetDevices", {}, {
+  signal: AbortSignal.timeout(5000),
+});
+console.log(response.status, response.data.devices?.length);
+```
+
+The default tailnet `-` selects the credential's tailnet. An operation can supply its own `tailnet`. The client supports a bearer token string, an asynchronous token provider, or OAuth client credentials with optional scopes. Concurrent callers share token acquisition. Each can cancel independently. Supply an API root ending in `/api/v2` as `baseURL` for a compatible service.
+
+The CLI reads `TS_API_TOKEN` or `TS_CLIENT_ID` and `TS_CLIENT_SECRET`. Use `TS_TAILNET` to choose the default tailnet. Pass operation arguments as JSON on stdin or with `--input FILE`.
+
+```sh
+printf '%s' '{"fields":"all","filters":{"isEphemeral":true}}' |
+  tailscale api listTailnetDevices --input -
+```
+
+## Policy edits
+
+`readPolicy()` returns HuJSON text with comments intact. Supply its ETag to `writePolicy` for optimistic concurrency. Review and validate the proposed policy before applying it.
+
+```ts
+const current = await api.readPolicy();
+const next = current.data.replace("// staging", "// production");
+if (current.etag && next !== current.data) {
+  await api.validateAndTestPolicyFile({ body: next });
+  await api.writePolicy(next, current.etag);
+}
+```
+
+`getPolicyFile()` and `setPolicyFile()` provide JSON responses. For detailed policy inspection use `getPolicyFile({ details: true })`.
+
+## Responses and retries
+
+Named methods and `call(name, input)` return decoded data. `request(name, input)` also includes status, headers and ETag. The client generates static types from the snapshot and parses JSON at runtime. Validate application-specific invariants at the point of use.
+
+GET requests retry HTTP 429, 502, 503 and 504 up to twice by default. `Retry-After` takes precedence over exponential backoff within the overall deadline. Writes run once. `TailscaleError` includes `status`, `operation`, `details` and an optional `retryAfterMs`. Treat error details and API responses containing credentials as sensitive.
+
+```ts
+for await (const tailnet of api.organizationTailnets({ organization: "-", limit: 25 })) {
+  console.log(tailnet.displayName);
+}
+```
+
+The iterator follows the server's next-page cursor and detects repeated cursors.
+
+## Refresh the contract
+
+Run `npm run generate` for deterministic offline regeneration. To update, save the official YAML document locally, run `npm run generate -- /path/to/openapi.yaml` and review the changes to `spec/contract.json` and `src/generated.ts`. The snapshot records the source URL and SHA-256 digest. The generator keeps structural schema fields and operation metadata. Run `npm run check` after reviewing changes.

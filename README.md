@@ -1,0 +1,101 @@
+# tailscale-typescript
+
+Run a private three-node network on a laptop, automate a tailnet, or connect an application to a local Tailscale daemon.
+
+| Entry point | What it does |
+| --- | --- |
+| `tailscale-typescript` | Typed fetch client for all 93 operations in the bundled [Tailscale API](https://tailscale.com/api) snapshot |
+| `tailscale-typescript/local` | Unix-socket client, event stream, TCP dialer and userspace daemon manager |
+| `tailscale-typescript/control` | In-memory, single-host coordination server with MagicDNS, port grants, a DERP relay and STUN |
+| `tailscale` | Command line for local networks, daemon status and management API calls |
+
+The implementation uses TypeScript for coordination and relaying. The official `tailscaled` process provides WireGuard, peer discovery, and the userspace network stack. The local server is experimental and designed for development with trusted processes on one machine.
+
+## Run the demo
+
+Use Linux, Node.js 22.15 or later, OpenSSL 3 and a [Tailscale daemon binary](https://pkgs.tailscale.com/stable/). Set `TAILSCALED` to its absolute path or put `tailscaled` on `PATH`. Run these commands in the checkout.
+
+```sh
+npm ci
+npm run demo
+```
+
+The demo enrolls Alice and Bob, permits Alice to reach Bob on port 8443, and sends a message to `bob.mesh.test`. Look for `"received": "hello from alice"`. It closes both daemons and their temporary state directories on completion. This workflow uses ephemeral identities and works as a regular user.
+
+## Start a mesh in your application
+
+Build the package with `npm run build`. Run the example as an ES module from the checkout or an application that has installed the package.
+
+```js
+import { startControlServer } from "tailscale-typescript/control";
+
+const mesh = await startControlServer({
+  grants: [{ from: "app", to: "db", ports: [5432] }],
+});
+try {
+  const [app, db] = await Promise.all(
+    ["app", "db"].map(name => mesh.addNode(name, { binary: process.env.TAILSCALED })),
+  );
+  const peer = await app.client.waitForPeer("db");
+  console.log(peer.DNSName, db.addresses);
+  const api = mesh.managementClient();
+  console.log(await api.listTailnetDevices({ filters: { hostname: "db" } }));
+} finally {
+  await mesh.close();
+}
+```
+
+See [Local networking](docs/local.md) for TCP services, enrollment, grants, and lifecycle details.
+
+## Use the hosted API
+
+The SDK uses standard fetch and runs independently of the local networking components. Supply a scoped API token or [OAuth client credentials](https://tailscale.com/docs/features/oauth-clients) from a trusted server environment.
+
+```ts
+import { TailscaleClient } from "tailscale-typescript";
+
+const client = new TailscaleClient({ token: process.env.TS_API_TOKEN! });
+const { devices = [] } = await client.listTailnetDevices({
+  fields: "all",
+  filters: { tags: ["tag:prod", "tag:web"] },
+});
+for (const device of devices) console.log(device.name, device.addresses);
+```
+
+See [Management API](docs/api.md) for cancellation, policy edits, pagination and schema updates.
+
+## Command line
+
+The installed command is `tailscale`. Its aliases are `tailscale-ts` and `tailscale-typescript`.
+
+```sh
+node dist/cli.js operations
+node dist/cli.js operations getDevice
+node dist/cli.js api listTailnetDevices
+node dist/cli.js mesh app db
+```
+
+`mesh` prints each node's socket and addresses. In another terminal run `node dist/cli.js status --socket PATH` with one of the printed paths. Use Ctrl+C to shut down the mesh.
+
+## Development
+
+| Command | Checks |
+| --- | --- |
+| `npm run check` | Type contracts, build, SDK routing, OAuth, local HTTP and Unix socket tests |
+| `npm run test:interop` | Three live daemons, dual-stack TCP, live grant updates, key lifecycle and CLI demo |
+| `npm run bench` | Local SDK, CLI, daemon, mesh startup and grant timing |
+| `npm run format:check` | TypeScript, scripts and test formatting |
+| `npm run generate` | Rebuild the SDK contract from the checked-in snapshot |
+| `npm pack` | Build a distributable npm archive |
+
+The interoperability suite runs locally with one daemon binary per run. Tested combinations include Node.js 22.15.0 with Tailscale 1.90.9 and Node.js 24.16.0 with Tailscale 1.106.6 on Linux x86-64.
+
+## Measure performance
+
+Run `npm run bench` with the demo prerequisites. It starts eight ephemeral nodes and prints JSON. Use `MESH_SIZE=16 npm run bench` to measure a larger mesh. To compare builds, run `npm run bench -- /path/to/other/dist` with the same Node.js version, daemon binary and node count. Alternate builds and compare the median of several runs.
+
+`readyMs` covers concurrent enrollment until the first node sees all its peers. `cliHelpMs` includes starting a fresh process. The fields ending in `Us` are median microseconds per operation. `sdkMockUs` uses an in-memory fetch response. `daemonStatusUs` reads a live daemon over its Unix socket and `localGetDeviceUs` calls the local HTTP API. `grantDispatchUs` times the synchronous work of preparing and queueing a changed policy. Peers apply those updates asynchronously.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

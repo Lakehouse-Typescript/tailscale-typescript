@@ -1,0 +1,16 @@
+tailscale-typescript
+
+Independent implementation for interoperability with Tailscale.
+Tailscale is a trademark of Tailscale Inc.
+
+The management contract is derived from the Tailscale API OpenAPI schema.
+https://api.tailscale.com/api/v2?outputOpenapiSchema=true
+
+Protocol references include the Tailscale Go implementation, version 1.106.6.
+https://github.com/tailscale/tailscale/tree/v1.106.6
+Copyright Tailscale Inc & contributors. BSD-3-Clause.
+The official daemon and CLI are distributed separately by Tailscale.
+
+TweetNaCl.js is used for DERP authenticated boxes.
+https://github.com/dchest/tweetnacl-js
+Public domain.

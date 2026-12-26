@@ -1,0 +1,4369 @@
+{
+  "source": "https://api.tailscale.com/api/v2?outputOpenapiSchema=true",
+  "sha256": "406cf38b97f5d251409c8dea9924affb83b13db52536063274318eda2d005ce8",
+  "methods": {
+    "listTailnetDevices": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/devices",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "fields",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "all",
+              "default"
+            ]
+          }
+        },
+        {
+          "name": "<field>=<value> filters",
+          "in": "query",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "type": "object",
+        "properties": {
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Device"
+            }
+          }
+        }
+      }
+    },
+    "deleteTailnet": {
+      "verb": "DELETE",
+      "path": "/tailnet/{tailnet}",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "batchUpdateCustomDevicePostureAttributes": {
+      "verb": "PATCH",
+      "path": "/tailnet/{tailnet}/device-attributes",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "properties": {
+          "nodes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "value"
+                    ],
+                    "properties": {
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      },
+                      "expiry": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
+      "response": {
+        "type": "null"
+      }
+    },
+    "getDevice": {
+      "verb": "GET",
+      "path": "/device/{deviceId}",
+      "params": [
+        {
+          "name": "deviceId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "fields",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "all",
+              "default"
+            ]
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/Device"
+      }
+    },
+    "deleteDevice": {
+      "verb": "DELETE",
+      "path": "/device/{deviceId}",
+      "params": [
+        {
+          "name": "deviceId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "expireDeviceKey": {
+      "verb": "POST",
+      "path": "/device/{deviceId}/expire",
+      "params": [
+        {
+          "name": "deviceId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "listDeviceRoutes": {
+      "verb": "GET",
+      "path": "/device/{deviceId}/routes",
+      "params": [
+        {
+          "name": "deviceId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/DeviceRoutes"
+      }
+    },
+    "setDeviceRoutes": {
+      "verb": "POST",
+      "path": "/device/{deviceId}/routes",
+      "params": [
+        {
+          "name": "deviceId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "properties": {
+          "routes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "response": {
+        "$ref": "#/components/schemas/DeviceRoutes"
+      }
+    },
+    "authorizeDevice": {
+      "verb": "POST",
+      "path": "/device/{deviceId}/authorized",
+      "params": [
+        {
+          "name": "deviceId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "required": [
+          "authorized"
+        ],
+        "properties": {
+          "authorized": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "setDeviceName": {
+      "verb": "POST",
+      "path": "/device/{deviceId}/name",
+      "params": [
+        {
+          "name": "deviceId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "setDeviceTags": {
+      "verb": "POST",
+      "path": "/device/{deviceId}/tags",
+      "params": [
+        {
+          "name": "deviceId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "properties": {
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "updateDeviceKey": {
+      "verb": "POST",
+      "path": "/device/{deviceId}/key",
+      "params": [
+        {
+          "name": "deviceId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "required": [
+          "keyExpiryDisabled"
+        ],
+        "properties": {
+          "keyExpiryDisabled": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "setDeviceIp": {
+      "verb": "POST",
+      "path": "/device/{deviceId}/ip",
+      "params": [
+        {
+          "name": "deviceId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "required": [
+          "ipv4"
+        ],
+        "properties": {
+          "ipv4": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "getDevicePostureAttributes": {
+      "verb": "GET",
+      "path": "/device/{deviceId}/attributes",
+      "params": [
+        {
+          "name": "deviceId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/DevicePostureAttributes"
+      }
+    },
+    "setCustomDevicePostureAttributes": {
+      "verb": "POST",
+      "path": "/device/{deviceId}/attributes/{attributeKey}",
+      "params": [
+        {
+          "name": "deviceId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "attributeKey",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "expiry": {
+            "type": "string"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
+      "response": {
+        "$ref": "#/components/schemas/DevicePostureAttributes"
+      }
+    },
+    "deleteCustomDevicePostureAttributes": {
+      "verb": "DELETE",
+      "path": "/device/{deviceId}/attributes/{attributeKey}",
+      "params": [
+        {
+          "name": "deviceId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "attributeKey",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      ]
+    },
+    "listDeviceInvites": {
+      "verb": "GET",
+      "path": "/device/{deviceId}/device-invites",
+      "params": [
+        {
+          "name": "deviceId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/DeviceInvite"
+        }
+      }
+    },
+    "createDeviceInvites": {
+      "verb": "POST",
+      "path": "/device/{deviceId}/device-invites",
+      "params": [
+        {
+          "name": "deviceId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "multiUse": {
+              "type": "boolean"
+            },
+            "allowExitNode": {
+              "type": "boolean"
+            },
+            "email": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "response": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/DeviceInvite"
+        }
+      }
+    },
+    "listUserInvites": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/user-invites",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/UserInvite"
+        }
+      }
+    },
+    "createUserInvites": {
+      "verb": "POST",
+      "path": "/tailnet/{tailnet}/user-invites",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "role": {
+              "type": "string",
+              "enum": [
+                "member",
+                "admin",
+                "it-admin",
+                "network-admin",
+                "billing-admin",
+                "auditor"
+              ]
+            },
+            "email": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "response": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/UserInvite"
+        }
+      }
+    },
+    "getUserInvite": {
+      "verb": "GET",
+      "path": "/user-invites/{userInviteId}",
+      "params": [
+        {
+          "name": "userInviteId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/UserInvite"
+      }
+    },
+    "deleteUserInvite": {
+      "verb": "DELETE",
+      "path": "/user-invites/{userInviteId}",
+      "params": [
+        {
+          "name": "userInviteId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "resendUserInvite": {
+      "verb": "POST",
+      "path": "/user-invites/{userInviteId}/resend",
+      "params": [
+        {
+          "name": "userInviteId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "getDeviceInvite": {
+      "verb": "GET",
+      "path": "/device-invites/{deviceInviteId}",
+      "params": [
+        {
+          "name": "deviceInviteId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/DeviceInvite"
+      }
+    },
+    "deleteDeviceInvite": {
+      "verb": "DELETE",
+      "path": "/device-invites/{deviceInviteId}",
+      "params": [
+        {
+          "name": "deviceInviteId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "resendDeviceInvite": {
+      "verb": "POST",
+      "path": "/device-invites/{deviceInviteId}/resend",
+      "params": [
+        {
+          "name": "deviceInviteId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "acceptDeviceInvite": {
+      "verb": "POST",
+      "path": "/device-invites/-/accept",
+      "params": [],
+      "body": {
+        "type": "object",
+        "required": [
+          "invite"
+        ],
+        "properties": {
+          "invite": {
+            "type": "string"
+          }
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "os": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "fqdn": {
+                "type": "string"
+              },
+              "ipv4": {
+                "type": "string"
+              },
+              "ipv6": {
+                "type": "string"
+              },
+              "includeExitNode": {
+                "type": "boolean"
+              }
+            }
+          },
+          "sharer": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "displayName": {
+                "type": "string"
+              },
+              "loginName": {
+                "type": "string"
+              },
+              "profilePicURL": {
+                "type": "string"
+              }
+            }
+          },
+          "acceptedBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "displayName": {
+                "type": "string"
+              },
+              "loginName": {
+                "type": "string"
+              },
+              "profilePicURL": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "listConfigurationAuditLogs": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/logging/configuration",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "start",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "end",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "actor",
+          "in": "query",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "name": "target",
+          "in": "query",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "name": "event",
+          "in": "query",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ADMIN_CONSOLE.LOGIN",
+                "ADMIN_CONSOLE.LOGOUT",
+                "API_KEY.CREATE",
+                "API_KEY.EXPIRED",
+                "API_KEY.REVOKE",
+                "BILLING.CANCEL.SUBSCRIPTION",
+                "BILLING.CREATE.SUBSCRIPTION",
+                "BILLING.UPDATE.ADDRESS",
+                "BILLING.UPDATE.BILLING_OWNER",
+                "BILLING.UPDATE.EMAIL",
+                "BILLING.UPDATE.PAYMENT_INFO",
+                "BILLING.UPDATE.STRIPE_CUSTOMER_ID",
+                "BILLING.UPDATE.SUBSCRIPTION",
+                "FAILED_REQUEST.UPDATE",
+                "GROUP.PUSH_GROUP.ATTRIBUTES",
+                "GROUP.UPDATE.USER_ROLE",
+                "INVITE.ACCEPT.FEATURE",
+                "INVITE.ACCEPT.NODE_SHARE",
+                "INVITE.ACCEPT.TAILNET_INVITE",
+                "INVITE.CREATE.FEATURE",
+                "INVITE.CREATE.NODE_SHARE",
+                "INVITE.CREATE.TAILNET_INVITE",
+                "INVITE.DELETE.NODE_SHARE",
+                "INVITE.DELETE.TAILNET_INVITE",
+                "INVITE.RESEND.NODE_SHARE",
+                "INVITE.RESEND.TAILNET_INVITE",
+                "NODE.APPROVE",
+                "NODE.CREATE",
+                "NODE.CREATE.ATTRIBUTES",
+                "NODE.DELETE",
+                "NODE.DELETE.ATTRIBUTES",
+                "NODE.DISABLE.KEY_EXPIRY",
+                "NODE.DISCONNECT_NODE.CLIENT_LOG",
+                "NODE.ENABLE.KEY_EXPIRY",
+                "NODE.EXPIRED.KEY_EXPIRY_TIME",
+                "NODE.LOGIN",
+                "NODE.LOGOUT",
+                "NODE.REVOKE",
+                "NODE.UPDATE.ACL_TAGS",
+                "NODE.UPDATE.ALLOWED_IPS",
+                "NODE.UPDATE.ATTRIBUTES",
+                "NODE.UPDATE.AUTO_APPROVED_ROUTES",
+                "NODE.UPDATE.EXIT_NODE",
+                "NODE.UPDATE.KEY_EXPIRY_TIME",
+                "NODE.UPDATE.MACHINE_NAME",
+                "NODE.UPDATE.POSTURE_IDENTITY",
+                "NODE.UPDATE.TKA",
+                "SHARE.CREATE",
+                "SHARE.DELETE",
+                "SHARE.UPDATE",
+                "TAILNET.ACCEPT.FEATURE",
+                "TAILNET.CREATE",
+                "TAILNET.CREATE.LOGSTREAM_ENDPOINT",
+                "TAILNET.CREATE.POSTURE_INTEGRATION",
+                "TAILNET.CREATE.TKA",
+                "TAILNET.DELETE.LOGSTREAM_ENDPOINT",
+                "TAILNET.DELETE.POSTURE_INTEGRATION",
+                "TAILNET.DELETE.TKA",
+                "TAILNET.DISABLE.COLLECT_POSTURE_IDENTITY",
+                "TAILNET.DISABLE.COLLECT_SERVICES",
+                "TAILNET.DISABLE.FILE_SHARING",
+                "TAILNET.DISABLE.GEOSTEERING",
+                "TAILNET.DISABLE.HTTPS",
+                "TAILNET.DISABLE.LOG_EXIT_FLOWS",
+                "TAILNET.DISABLE.MACHINE_APPROVAL_NEEDED",
+                "TAILNET.DISABLE.MAGIC_DNS",
+                "TAILNET.DISABLE.MULLVAD_VPN",
+                "TAILNET.DISABLE.NETWORK_FLOW_LOGGING",
+                "TAILNET.DISABLE.SCIM",
+                "TAILNET.DISABLE.TKA",
+                "TAILNET.DISABLE.USER_APPROVAL_REQUIRED",
+                "TAILNET.ENABLE.COLLECT_POSTURE_IDENTITY",
+                "TAILNET.ENABLE.COLLECT_SERVICES",
+                "TAILNET.ENABLE.FILE_SHARING",
+                "TAILNET.ENABLE.GEOSTEERING",
+                "TAILNET.ENABLE.HTTPS",
+                "TAILNET.ENABLE.LOG_EXIT_FLOWS",
+                "TAILNET.ENABLE.MACHINE_APPROVAL_NEEDED",
+                "TAILNET.ENABLE.MAGIC_DNS",
+                "TAILNET.ENABLE.MULLVAD_VPN",
+                "TAILNET.ENABLE.NETWORK_FLOW_LOGGING",
+                "TAILNET.ENABLE.SCIM",
+                "TAILNET.ENABLE.TKA",
+                "TAILNET.ENABLE.USER_APPROVAL_REQUIRED",
+                "TAILNET.JOIN",
+                "TAILNET.JOIN_WAITLIST.FEATURE",
+                "TAILNET.LEAVE",
+                "TAILNET.UPDATE.ACCOUNT_EMAIL",
+                "TAILNET.UPDATE.ACL",
+                "TAILNET.UPDATE.DNS_CONFIG",
+                "TAILNET.UPDATE.LOGSTREAM_ENDPOINT",
+                "TAILNET.UPDATE.MAX_KEY_DURATION",
+                "TAILNET.UPDATE.POSTURE_INTEGRATION",
+                "TAILNET.UPDATE.ROUTE_SELECTION",
+                "TAILNET.UPDATE.SECURITY_EMAIL",
+                "TAILNET.UPDATE.SUPPORT_EMAIL",
+                "TAILNET.UPDATE.TCD",
+                "TAILNET.UPDATE.TKA",
+                "TAILNET.VERIFY.ACCOUNT_EMAIL",
+                "TAILNET.VERIFY.SECURITY_EMAIL",
+                "TAILNET.VERIFY.SUPPORT_EMAIL",
+                "USER.APPROVE",
+                "USER.CREATE",
+                "USER.DELETE",
+                "USER.INVITE",
+                "USER.PUSH_USER.ATTRIBUTES",
+                "USER.RESEND.TAILNET_INVITE",
+                "USER.RESTORE",
+                "USER.RESTORE_GLOBAL",
+                "USER.SUSPEND",
+                "USER.SUSPEND_GLOBAL",
+                "USER.UPDATE.USER_ROLE",
+                "WEBHOOK_ENDPOINT.CREATE",
+                "WEBHOOK_ENDPOINT.DELETE",
+                "WEBHOOK_ENDPOINT.UPDATE.SECRET",
+                "WEBHOOK_ENDPOINT.UPDATE.SUBSCRIBED_EVENTS",
+                "WEB_INTERFACE.LOGIN",
+                "WEB_INTERFACE.LOGOUT",
+                "PAM_CONNECTOR.CREATE",
+                "PAM_CONNECTOR.CREATE.ACCESS_TOKEN",
+                "PAM_CONNECTOR.DELETE",
+                "PAM_CONNECTOR.DISABLE.ACCESS_TOKEN",
+                "PAM_CONNECTOR.UPDATE",
+                "PAM_SERVICE.CREATE",
+                "PAM_SERVICE.DELETE",
+                "PAM_SERVICE.UPDATE",
+                "PAM_SERVICE_ACCOUNT.CREATE",
+                "PAM_SERVICE_ACCOUNT.CREATE.ACCESS_TOKEN",
+                "PAM_SERVICE_ACCOUNT.DELETE",
+                "PAM_SERVICE_ACCOUNT.UPDATE",
+                "PAM_SETTINGS.CREATE.CUSTOM_DOMAIN",
+                "PAM_SETTINGS.CREATE.NOTIFICATION",
+                "PAM_SETTINGS.CREATE.RECORDING_STORAGE",
+                "PAM_SETTINGS.DELETE.CUSTOM_DOMAIN",
+                "PAM_SETTINGS.DELETE.NOTIFICATION",
+                "PAM_SETTINGS.DELETE.RECORDING_STORAGE",
+                "PAM_SETTINGS.UPDATE",
+                "PAM_SETTINGS.UPDATE.CUSTOM_DOMAIN",
+                "PAM_SETTINGS.UPDATE.NOTIFICATION",
+                "PAM_SETTINGS.UPDATE.SETUP_WIZARD"
+              ]
+            }
+          }
+        }
+      ],
+      "response": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "tailnet": {
+            "type": "string"
+          },
+          "logs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConfigurationAuditLog"
+            }
+          }
+        }
+      }
+    },
+    "listNetworkFlowLogs": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/logging/network",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "start",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "end",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "type": "object",
+        "properties": {
+          "logs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkFlowLog"
+            }
+          }
+        }
+      }
+    },
+    "getLogStreamingStatus": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/logging/{logType}/stream/status",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "logType",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/LogType"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/LogstreamEndpointPublishingStatus"
+      }
+    },
+    "getLogStreamingConfiguration": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/logging/{logType}/stream",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "logType",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/LogType"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/LogstreamEndpointConfiguration"
+      }
+    },
+    "setLogStreamingConfiguration": {
+      "verb": "PUT",
+      "path": "/tailnet/{tailnet}/logging/{logType}/stream",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "logType",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/LogType"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/LogstreamEndpointConfiguration"
+      }
+    },
+    "disableLogStreaming": {
+      "verb": "DELETE",
+      "path": "/tailnet/{tailnet}/logging/{logType}/stream",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "logType",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/LogType"
+          }
+        }
+      ]
+    },
+    "getAwsExternalId": {
+      "verb": "POST",
+      "path": "/tailnet/{tailnet}/aws-external-id",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "properties": {
+          "reusable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "response": {
+        "$ref": "#/components/schemas/AwsExternalId"
+      }
+    },
+    "validateAwsExternalId": {
+      "verb": "POST",
+      "path": "/tailnet/{tailnet}/aws-external-id/{id}/validate-aws-trust-policy",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "properties": {
+          "roleArn": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "listDnsNameservers": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/dns/nameservers",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "type": "object",
+        "properties": {
+          "dns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "setDnsNameservers": {
+      "verb": "POST",
+      "path": "/tailnet/{tailnet}/dns/nameservers",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "properties": {
+          "dns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "dns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "magicDNS": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "getDnsPreferences": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/dns/preferences",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/DnsPreferences"
+      }
+    },
+    "setDnsPreferences": {
+      "verb": "POST",
+      "path": "/tailnet/{tailnet}/dns/preferences",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/DnsPreferences"
+      },
+      "response": {
+        "$ref": "#/components/schemas/DnsPreferences"
+      }
+    },
+    "listDnsSearchPaths": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/dns/searchpaths",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/DnsSearchPaths"
+      }
+    },
+    "setDnsSearchPaths": {
+      "verb": "POST",
+      "path": "/tailnet/{tailnet}/dns/searchpaths",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/DnsSearchPaths"
+      },
+      "response": {
+        "$ref": "#/components/schemas/DnsSearchPaths"
+      }
+    },
+    "getSplitDns": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/dns/split-dns",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/SplitDns"
+      }
+    },
+    "updateSplitDns": {
+      "verb": "PATCH",
+      "path": "/tailnet/{tailnet}/dns/split-dns",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/SplitDns"
+      },
+      "response": {
+        "$ref": "#/components/schemas/SplitDns"
+      }
+    },
+    "setSplitDns": {
+      "verb": "PUT",
+      "path": "/tailnet/{tailnet}/dns/split-dns",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/SplitDns"
+      },
+      "response": {
+        "$ref": "#/components/schemas/SplitDns"
+      }
+    },
+    "getDnsConfiguration": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/dns/configuration",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/DnsConfiguration"
+      }
+    },
+    "setDnsConfiguration": {
+      "verb": "POST",
+      "path": "/tailnet/{tailnet}/dns/configuration",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/DnsConfiguration"
+      },
+      "response": {
+        "$ref": "#/components/schemas/DnsConfiguration"
+      }
+    },
+    "listTailnetKeys": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/keys",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "all",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        }
+      ],
+      "response": {
+        "type": "object",
+        "properties": {
+          "keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Key"
+            }
+          }
+        }
+      }
+    },
+    "createKey": {
+      "verb": "POST",
+      "path": "/tailnet/{tailnet}/keys",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "properties": {
+          "keyType": {
+            "type": "string",
+            "enum": [
+              "auth",
+              "client",
+              "federated"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/KeyCapabilities"
+          },
+          "expirySeconds": {
+            "type": "integer"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "audience": {
+            "type": "string"
+          },
+          "customClaimRules": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "response": {
+        "$ref": "#/components/schemas/Key"
+      }
+    },
+    "getKey": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/keys/{keyId}",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "keyId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/Key"
+      }
+    },
+    "deleteKey": {
+      "verb": "DELETE",
+      "path": "/tailnet/{tailnet}/keys/{keyId}",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "keyId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "setKey": {
+      "verb": "PUT",
+      "path": "/tailnet/{tailnet}/keys/{keyId}",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "keyId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "properties": {
+          "keyType": {
+            "type": "string",
+            "enum": [
+              "client",
+              "federated"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "audience": {
+            "type": "string"
+          },
+          "customClaimRules": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "response": {
+        "$ref": "#/components/schemas/Key"
+      }
+    },
+    "getPolicyFile": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/acl",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "Accept",
+          "in": "header",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "details",
+          "in": "query",
+          "schema": {
+            "type": "boolean"
+          }
+        }
+      ],
+      "response": {
+        "type": "object"
+      }
+    },
+    "setPolicyFile": {
+      "verb": "POST",
+      "path": "/tailnet/{tailnet}/acl",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "Accept",
+          "in": "header",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "If-Match",
+          "in": "header",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object"
+      },
+      "hujson": true,
+      "response": {
+        "type": "object"
+      }
+    },
+    "previewRuleMatches": {
+      "verb": "POST",
+      "path": "/tailnet/{tailnet}/acl/preview",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "type",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "user",
+              "ipport"
+            ]
+          }
+        },
+        {
+          "name": "previewFor",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object"
+      },
+      "hujson": true,
+      "response": {
+        "type": "object",
+        "required": [
+          "matches",
+          "type",
+          "previewFor"
+        ],
+        "properties": {
+          "matches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "users",
+                "ports",
+                "lineNumber"
+              ],
+              "properties": {
+                "users": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "ports": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "lineNumber": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "type": {
+            "type": "string"
+          },
+          "previewFor": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "validateAndTestPolicyFile": {
+      "verb": "POST",
+      "path": "/tailnet/{tailnet}/acl/validate",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "oneOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "src"
+              ],
+              "properties": {
+                "src": {
+                  "type": "string"
+                },
+                "srcPostureAttrs": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      }
+                    ]
+                  }
+                },
+                "proto": {
+                  "type": "string"
+                },
+                "accept": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "deny": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "string"
+          }
+        ]
+      },
+      "hujson": true,
+      "response": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "getPostureIntegrations": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/posture/integrations",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "type": "object",
+        "properties": {
+          "integrations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostureIntegration"
+            }
+          }
+        }
+      }
+    },
+    "createPostureIntegration": {
+      "verb": "POST",
+      "path": "/tailnet/{tailnet}/posture/integrations",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/PostureIntegration"
+      },
+      "response": {
+        "$ref": "#/components/schemas/PostureIntegration"
+      }
+    },
+    "getPostureIntegration": {
+      "verb": "GET",
+      "path": "/posture/integrations/{id}",
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/PostureIntegration"
+      }
+    },
+    "updatePostureIntegration": {
+      "verb": "PATCH",
+      "path": "/posture/integrations/{id}",
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/PostureIntegration"
+      },
+      "response": {
+        "$ref": "#/components/schemas/PostureIntegration"
+      }
+    },
+    "deletePostureIntegration": {
+      "verb": "DELETE",
+      "path": "/posture/integrations/{id}",
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "listUsers": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/users",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "type",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "member",
+              "shared",
+              "all"
+            ]
+          }
+        },
+        {
+          "name": "role",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "member",
+              "admin",
+              "it-admin",
+              "network-admin",
+              "billing-admin",
+              "auditor",
+              "all"
+            ]
+          }
+        }
+      ],
+      "response": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/User"
+            }
+          }
+        }
+      }
+    },
+    "getUser": {
+      "verb": "GET",
+      "path": "/users/{userId}",
+      "params": [
+        {
+          "name": "userId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/User"
+      }
+    },
+    "updateUserRole": {
+      "verb": "POST",
+      "path": "/users/{userId}/role",
+      "params": [
+        {
+          "name": "userId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "member",
+              "admin",
+              "it-admin",
+              "network-admin",
+              "billing-admin",
+              "auditor"
+            ]
+          }
+        }
+      }
+    },
+    "approveUser": {
+      "verb": "POST",
+      "path": "/users/{userId}/approve",
+      "params": [
+        {
+          "name": "userId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "suspendUser": {
+      "verb": "POST",
+      "path": "/users/{userId}/suspend",
+      "params": [
+        {
+          "name": "userId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "restoreUser": {
+      "verb": "POST",
+      "path": "/users/{userId}/restore",
+      "params": [
+        {
+          "name": "userId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "deleteUser": {
+      "verb": "POST",
+      "path": "/users/{userId}/delete",
+      "params": [
+        {
+          "name": "userId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "getContacts": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/contacts",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/Contact"
+          },
+          "support": {
+            "$ref": "#/components/schemas/Contact"
+          },
+          "security": {
+            "$ref": "#/components/schemas/Contact"
+          }
+        }
+      }
+    },
+    "updateContact": {
+      "verb": "PATCH",
+      "path": "/tailnet/{tailnet}/contacts/{contactType}",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "contactType",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "account",
+              "support",
+              "security"
+            ]
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "resendContactVerificationEmail": {
+      "verb": "POST",
+      "path": "/tailnet/{tailnet}/contacts/{contactType}/resend-verification-email",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "contactType",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "account",
+              "support",
+              "security"
+            ]
+          }
+        }
+      ]
+    },
+    "listWebhooks": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/webhooks",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "type": "object",
+        "properties": {
+          "webhooks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Webhook"
+            }
+          }
+        }
+      }
+    },
+    "createWebhook": {
+      "verb": "POST",
+      "path": "/tailnet/{tailnet}/webhooks",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "required": [
+          "endpointUrl",
+          "subscriptions"
+        ],
+        "properties": {
+          "endpointUrl": {
+            "type": "string"
+          },
+          "providerType": {
+            "$ref": "#/components/schemas/providerType"
+          },
+          "subscriptions": {
+            "$ref": "#/components/schemas/subscriptions"
+          }
+        }
+      },
+      "response": {
+        "$ref": "#/components/schemas/Webhook"
+      }
+    },
+    "getWebhook": {
+      "verb": "GET",
+      "path": "/webhooks/{endpointId}",
+      "params": [
+        {
+          "name": "endpointId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/Webhook"
+      }
+    },
+    "updateWebhook": {
+      "verb": "PATCH",
+      "path": "/webhooks/{endpointId}",
+      "params": [
+        {
+          "name": "endpointId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "properties": {
+          "subscriptions": {
+            "$ref": "#/components/schemas/subscriptions"
+          }
+        }
+      },
+      "response": {
+        "$ref": "#/components/schemas/Webhook"
+      }
+    },
+    "deleteWebhook": {
+      "verb": "DELETE",
+      "path": "/webhooks/{endpointId}",
+      "params": [
+        {
+          "name": "endpointId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "testWebhook": {
+      "verb": "POST",
+      "path": "/webhooks/{endpointId}/test",
+      "params": [
+        {
+          "name": "endpointId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "rotateWebhookSecret": {
+      "verb": "POST",
+      "path": "/webhooks/{endpointId}/rotate",
+      "params": [
+        {
+          "name": "endpointId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/Webhook"
+      }
+    },
+    "getTailnetSettings": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/settings",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/TailnetSettings"
+      }
+    },
+    "updateTailnetSettings": {
+      "verb": "PATCH",
+      "path": "/tailnet/{tailnet}/settings",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/TailnetSettings"
+      },
+      "response": {
+        "$ref": "#/components/schemas/TailnetSettings"
+      }
+    },
+    "listServices": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/services",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "type": "object",
+        "properties": {
+          "vipServices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VIPServiceInfo"
+            }
+          }
+        }
+      }
+    },
+    "getService": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/services/{serviceName}",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "serviceName",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/VIPServiceInfo"
+      }
+    },
+    "updateService": {
+      "verb": "PUT",
+      "path": "/tailnet/{tailnet}/services/{serviceName}",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "serviceName",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/VIPServiceInfoPut"
+      },
+      "response": {
+        "$ref": "#/components/schemas/VIPServiceInfo"
+      }
+    },
+    "deleteService": {
+      "verb": "DELETE",
+      "path": "/tailnet/{tailnet}/services/{serviceName}",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "serviceName",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "listServiceHosts": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/services/{serviceName}/devices",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "serviceName",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "type": "object",
+        "properties": {
+          "hosts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceHostInfo"
+            }
+          }
+        }
+      }
+    },
+    "getServiceDeviceApproval": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/services/{serviceName}/device/{deviceId}/approved",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "serviceName",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "deviceId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/VIPServiceApproval"
+      }
+    },
+    "updateServiceDeviceApproval": {
+      "verb": "POST",
+      "path": "/tailnet/{tailnet}/services/{serviceName}/device/{deviceId}/approved",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "serviceName",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "deviceId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "properties": {
+          "approved": {
+            "type": "boolean"
+          }
+        }
+      },
+      "response": {
+        "$ref": "#/components/schemas/VIPServiceApproval"
+      }
+    },
+    "listOAuthApps": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/oauth-apps",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "type": "object",
+        "properties": {
+          "oauthApps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OAuthApp"
+            }
+          }
+        }
+      }
+    },
+    "createOAuthApp": {
+      "verb": "POST",
+      "path": "/tailnet/{tailnet}/oauth-apps",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "required": [
+          "name",
+          "redirectURIs",
+          "scopes"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/name"
+          },
+          "description": {
+            "$ref": "#/components/schemas/description"
+          },
+          "redirectURIs": {
+            "$ref": "#/components/schemas/redirectURIs"
+          },
+          "scopes": {
+            "$ref": "#/components/schemas/scopes"
+          },
+          "allowedNodeAttributes": {
+            "$ref": "#/components/schemas/allowedNodeAttributes"
+          }
+        }
+      },
+      "response": {
+        "$ref": "#/components/schemas/OAuthApp"
+      }
+    },
+    "getOAuthApp": {
+      "verb": "GET",
+      "path": "/tailnet/{tailnet}/oauth-apps/{appId}",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "appId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/OAuthApp"
+      }
+    },
+    "updateOAuthApp": {
+      "verb": "PUT",
+      "path": "/tailnet/{tailnet}/oauth-apps/{appId}",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "appId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "required": [
+          "name",
+          "redirectURIs",
+          "scopes"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/name"
+          },
+          "description": {
+            "$ref": "#/components/schemas/description"
+          },
+          "redirectURIs": {
+            "$ref": "#/components/schemas/redirectURIs"
+          },
+          "scopes": {
+            "$ref": "#/components/schemas/scopes"
+          },
+          "allowedNodeAttributes": {
+            "$ref": "#/components/schemas/allowedNodeAttributes"
+          }
+        }
+      },
+      "response": {
+        "$ref": "#/components/schemas/OAuthApp"
+      }
+    },
+    "deleteOAuthApp": {
+      "verb": "DELETE",
+      "path": "/tailnet/{tailnet}/oauth-apps/{appId}",
+      "params": [
+        {
+          "name": "tailnet",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "appId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "listOrganizationTailnets": {
+      "verb": "GET",
+      "path": "/organizations/{organization}/tailnets",
+      "params": [
+        {
+          "name": "organization",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        {
+          "name": "cursor",
+          "in": "query",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "response": {
+        "$ref": "#/components/schemas/ListOrganizationTailnetsResponse"
+      }
+    },
+    "createOrganizationTailnet": {
+      "verb": "POST",
+      "path": "/organizations/{organization}/tailnets",
+      "params": [
+        {
+          "name": "organization",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/CreateOrganizationTailnetRequest"
+      },
+      "response": {
+        "$ref": "#/components/schemas/CreateOrganizationTailnetResponse"
+      }
+    }
+  },
+  "schemas": {
+    "Device": {
+      "type": "object",
+      "properties": {
+        "addresses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "nodeId": {
+          "type": "string"
+        },
+        "user": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "hostname": {
+          "type": "string"
+        },
+        "clientVersion": {
+          "type": "string"
+        },
+        "updateAvailable": {
+          "type": "boolean"
+        },
+        "os": {
+          "type": "string"
+        },
+        "created": {
+          "type": "string"
+        },
+        "connectedToControl": {
+          "type": "boolean"
+        },
+        "lastSeen": {
+          "type": "string"
+        },
+        "keyExpiryDisabled": {
+          "type": "boolean"
+        },
+        "expires": {
+          "type": "string"
+        },
+        "authorized": {
+          "type": "boolean"
+        },
+        "isExternal": {
+          "type": "boolean"
+        },
+        "multipleConnections": {
+          "type": "boolean"
+        },
+        "machineKey": {
+          "type": "string"
+        },
+        "nodeKey": {
+          "type": "string"
+        },
+        "blocksIncomingConnections": {
+          "type": "boolean"
+        },
+        "enabledRoutes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "advertisedRoutes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "clientConnectivity": {
+          "type": "object",
+          "properties": {
+            "endpoints": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "mappingVariesByDestIP": {
+              "type": "boolean"
+            },
+            "latency": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "preferred": {
+                    "type": "boolean"
+                  },
+                  "latencyMs": {
+                    "type": "number"
+                  }
+                }
+              }
+            },
+            "clientSupports": {
+              "type": "object",
+              "properties": {
+                "hairPinning": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "ipv6": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "pcp": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "pmp": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "udp": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "upnp": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tailnetLockError": {
+          "type": "string"
+        },
+        "tailnetLockKey": {
+          "type": "string"
+        },
+        "sshEnabled": {
+          "type": "boolean"
+        },
+        "postureIdentity": {
+          "type": "object",
+          "properties": {
+            "serialNumbers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "disabled": {
+              "type": "boolean"
+            }
+          }
+        },
+        "postureStatus": {
+          "type": "object",
+          "properties": {
+            "passing": {
+              "type": "boolean"
+            },
+            "impacting": {
+              "type": "boolean"
+            },
+            "failingAssertions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "isEphemeral": {
+          "type": "boolean"
+        },
+        "distro": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "codeName": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "Error": {
+      "type": "object",
+      "required": [
+        "message"
+      ],
+      "properties": {
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "DeviceRoutes": {
+      "type": "object",
+      "properties": {
+        "advertisedRoutes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "enabledRoutes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "DevicePostureAttributes": {
+      "type": "object",
+      "properties": {
+        "attributes": {
+          "type": "object",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          }
+        },
+        "expiries": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "DeviceInvite": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "created": {
+          "type": "string"
+        },
+        "tailnetId": {
+          "type": "integer"
+        },
+        "deviceId": {
+          "type": "integer"
+        },
+        "sharerId": {
+          "type": "integer"
+        },
+        "multiUse": {
+          "type": "boolean"
+        },
+        "allowExitNode": {
+          "type": "boolean"
+        },
+        "email": {
+          "type": "string"
+        },
+        "lastEmailSentAt": {
+          "type": "string"
+        },
+        "inviteUrl": {
+          "type": "string"
+        },
+        "accepted": {
+          "type": "boolean"
+        },
+        "acceptedBy": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "loginName": {
+              "type": "string"
+            },
+            "profilePicUrl": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "UserInvite": {
+      "type": "object",
+      "required": [
+        "id",
+        "role",
+        "tailnetId",
+        "inviterId"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "member",
+            "admin",
+            "it-admin",
+            "network-admin",
+            "billing-admin",
+            "auditor"
+          ]
+        },
+        "tailnetId": {
+          "type": "integer"
+        },
+        "inviterId": {
+          "type": "integer"
+        },
+        "email": {
+          "type": "string"
+        },
+        "lastEmailSentAt": {
+          "type": "string"
+        },
+        "inviteUrl": {
+          "type": "string"
+        }
+      }
+    },
+    "ConfigurationAuditLog": {
+      "type": "object",
+      "required": [
+        "eventTime",
+        "type",
+        "eventGroupID",
+        "origin",
+        "actor",
+        "target",
+        "action"
+      ],
+      "properties": {
+        "eventTime": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "CONFIG"
+          ]
+        },
+        "deferredAt": {
+          "type": "string"
+        },
+        "eventGroupID": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "ADMIN_CONSOLE",
+            "CONFIG_API",
+            "CONTROL",
+            "IDENTITY_PROVIDER",
+            "NODE",
+            "SUPPORT_REQUEST",
+            "STRIPE",
+            "SECURITY_NOTIFICATION",
+            "LEGAL_NOTIFICATION",
+            "BORDER0_API"
+          ]
+        },
+        "actor": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "USER",
+                "NODE",
+                "AUTOMATED_WORKER",
+                "OAUTH_CLIENT",
+                "SCIM",
+                "MULLVAD",
+                "LOGSTREAM",
+                "SECRET_SCANNER",
+                "PAM_CONNECTOR",
+                "PAM_SERVICE_ACCOUNT"
+              ]
+            },
+            "loginName": {
+              "type": "string"
+            },
+            "displayName": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "target": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "TAILNET",
+                "USER",
+                "GROUP",
+                "NODE",
+                "API_KEY",
+                "INVITE",
+                "SHARE",
+                "BILLING",
+                "ADMIN_CONSOLE",
+                "WEB_INTERFACE",
+                "WEBHOOK_ENDPOINT",
+                "FAILED_REQUEST"
+              ]
+            },
+            "isEphemeral": {
+              "type": "boolean"
+            },
+            "property": {
+              "type": "string",
+              "enum": [
+                "ACL",
+                "ACL_TAGS",
+                "ACCOUNT_EMAIL",
+                "ADDRESS",
+                "ALLOWED_IPS",
+                "AUTO_APPROVED_ROUTES",
+                "ATTRIBUTES",
+                "BILLING_OWNER",
+                "COLLECT_SERVICES",
+                "COLLECT_POSTURE_IDENTITY",
+                "MULLVAD_VPN",
+                "DNS_CONFIG",
+                "EMAIL",
+                "EXIT_NODE",
+                "FEATURE",
+                "FILE_SHARING",
+                "HTTPS",
+                "KEY_EXPIRY_TIME",
+                "KEY_EXPIRY",
+                "LOG_EXIT_FLOWS",
+                "LOGSTREAM_ENDPOINT",
+                "MAGIC_DNS",
+                "MACHINE_AUTH_NEEDED",
+                "MACHINE_APPROVAL_NEEDED",
+                "USER_APPROVAL_REQUIRED",
+                "MACHINE_NAME",
+                "MAX_KEY_DURATION",
+                "NETWORK_FLOW_LOGGING",
+                "GEOSTEERING",
+                "NODE_SHARE",
+                "TAILNET_INVITE",
+                "PAYMENT_INFO",
+                "POSTURE_IDENTITY",
+                "POSTURE_INTEGRATION",
+                "USER_ROLE",
+                "SCIM",
+                "SECURITY_EMAIL",
+                "STRIPE_CUSTOMER_ID",
+                "SUBSCRIPTION",
+                "SUBSCRIBED_EVENTS",
+                "SUPPORT_EMAIL",
+                "SECRET",
+                "TCD",
+                "TKA",
+                "AUTH_PROVIDER",
+                "ROUTE_SELECTION"
+              ]
+            }
+          }
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "LOGIN",
+            "LOGOUT",
+            "CREATE",
+            "UPDATE",
+            "DELETE",
+            "CANCEL",
+            "REVOKE",
+            "APPROVE",
+            "SUSPEND",
+            "RESTORE",
+            "ENABLE",
+            "DISABLE",
+            "ACCEPT",
+            "EXPIRED",
+            "PUSH_USER",
+            "PUSH_GROUP",
+            "VERIFY",
+            "JOIN_WAITLIST",
+            "INVITE",
+            "JOIN",
+            "LEAVE",
+            "RESEND",
+            "MIGRATE_AUTH_PROVIDER"
+          ]
+        },
+        "old": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "array",
+              "items": {}
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "new": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "array",
+              "items": {}
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "actionDetails": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        }
+      }
+    },
+    "ConnectionCounts": {
+      "type": "object",
+      "properties": {
+        "proto": {
+          "type": "string",
+          "enum": [
+            "ah",
+            "dccp",
+            "egp",
+            "esp",
+            "gre",
+            "icmp",
+            "igmp",
+            "igp",
+            "ipv4",
+            "ipv6-icmp",
+            "sctp",
+            "tcp",
+            "udp"
+          ]
+        },
+        "src": {
+          "type": "string"
+        },
+        "dst": {
+          "type": "string"
+        },
+        "txPkts": {
+          "type": "integer"
+        },
+        "txBytes": {
+          "type": "integer"
+        },
+        "rxPkts": {
+          "type": "integer"
+        },
+        "rxBytes": {
+          "type": "integer"
+        }
+      }
+    },
+    "NetworkFlowLog": {
+      "type": "object",
+      "properties": {
+        "logged": {
+          "type": "string"
+        },
+        "nodeId": {
+          "type": "string"
+        },
+        "start": {
+          "type": "string"
+        },
+        "end": {
+          "type": "string"
+        },
+        "virtualTraffic": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ConnectionCounts"
+          }
+        },
+        "subnetTraffic": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ConnectionCounts"
+          }
+        },
+        "exitTraffic": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ConnectionCounts"
+          }
+        },
+        "physicalTraffic": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ConnectionCounts"
+          }
+        }
+      }
+    },
+    "LogType": {
+      "type": "string",
+      "enum": [
+        "configuration",
+        "network"
+      ]
+    },
+    "LogstreamEndpointPublishingStatus": {
+      "type": "object",
+      "required": [
+        "lastActivity",
+        "lastError",
+        "maxBodySize",
+        "numBytesSent",
+        "numEntriesSent",
+        "numSpoofedEntries",
+        "numTotalRequests",
+        "numFailedRequests",
+        "rateBytesSent",
+        "rateEntriesSent",
+        "rateTotalRequests",
+        "rateFailedRequests"
+      ],
+      "properties": {
+        "lastActivity": {
+          "type": "string"
+        },
+        "lastError": {
+          "type": "string"
+        },
+        "maxBodySize": {
+          "type": "integer"
+        },
+        "numBytesSent": {
+          "type": "integer"
+        },
+        "numEntriesSent": {
+          "type": "integer"
+        },
+        "numSpoofedEntries": {
+          "type": "integer"
+        },
+        "numTotalRequests": {
+          "type": "integer"
+        },
+        "numFailedRequests": {
+          "type": "integer"
+        },
+        "rateBytesSent": {
+          "type": "number"
+        },
+        "rateEntriesSent": {
+          "type": "number"
+        },
+        "rateTotalRequests": {
+          "type": "number"
+        },
+        "rateFailedRequests": {
+          "type": "number"
+        }
+      }
+    },
+    "LogstreamEndpointConfiguration": {
+      "type": "object",
+      "properties": {
+        "logType": {
+          "$ref": "#/components/schemas/LogType"
+        },
+        "destinationType": {
+          "type": "string",
+          "enum": [
+            "splunk",
+            "elastic",
+            "panther",
+            "cribl",
+            "crowdstrike",
+            "datadog",
+            "axiom",
+            "s3"
+          ]
+        },
+        "url": {
+          "type": "string"
+        },
+        "user": {
+          "type": "string"
+        },
+        "uploadPeriodMinutes": {
+          "type": "integer",
+          "maximum": 1440
+        },
+        "compressionFormat": {
+          "type": "string",
+          "enum": [
+            "zstd",
+            "gzip",
+            "none"
+          ]
+        },
+        "token": {
+          "type": "string"
+        },
+        "s3Bucket": {
+          "type": "string"
+        },
+        "s3Region": {
+          "type": "string"
+        },
+        "s3KeyPrefix": {
+          "type": "string"
+        },
+        "s3AuthenticationType": {
+          "type": "string",
+          "enum": [
+            "accesskey",
+            "rolearn"
+          ]
+        },
+        "s3AccessKeyId": {
+          "type": "string"
+        },
+        "s3SecretAccessKey": {
+          "type": "string"
+        },
+        "s3RoleArn": {
+          "type": "string"
+        },
+        "s3ExternalId": {
+          "type": "string"
+        },
+        "gcsBucket": {
+          "type": "string"
+        },
+        "gcsKeyPrefix": {
+          "type": "string"
+        },
+        "gcsScopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "gcsCredentials": {
+          "type": "string"
+        }
+      }
+    },
+    "AwsExternalId": {
+      "type": "object",
+      "properties": {
+        "externalId": {
+          "type": "string"
+        },
+        "tailscaleAwsAccountId": {
+          "type": "string"
+        }
+      }
+    },
+    "DnsPreferences": {
+      "type": "object",
+      "required": [
+        "magicDNS"
+      ],
+      "properties": {
+        "magicDNS": {
+          "type": "boolean"
+        }
+      }
+    },
+    "DnsSearchPaths": {
+      "type": "object",
+      "required": [
+        "searchPaths"
+      ],
+      "properties": {
+        "searchPaths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "SplitDns": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "DnsConfigurationResolver": {
+      "type": "object",
+      "properties": {
+        "address": {
+          "type": "string"
+        },
+        "useWithExitNode": {
+          "type": "boolean"
+        }
+      }
+    },
+    "DnsConfigurationPreferences": {
+      "type": "object",
+      "properties": {
+        "overrideLocalDNS": {
+          "type": "boolean"
+        },
+        "magicDNS": {
+          "type": "boolean"
+        }
+      }
+    },
+    "DnsConfiguration": {
+      "type": "object",
+      "properties": {
+        "nameservers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DnsConfigurationResolver"
+          }
+        },
+        "splitDNS": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DnsConfigurationResolver"
+            }
+          }
+        },
+        "searchPaths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "preferences": {
+          "$ref": "#/components/schemas/DnsConfigurationPreferences"
+        }
+      }
+    },
+    "KeyCapabilities": {
+      "type": "object",
+      "properties": {
+        "devices": {
+          "type": "object",
+          "properties": {
+            "create": {
+              "type": "object",
+              "properties": {
+                "reusable": {
+                  "type": "boolean"
+                },
+                "ephemeral": {
+                  "type": "boolean"
+                },
+                "preauthorized": {
+                  "type": "boolean"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "nodeAttributes": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "boolean"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Key": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "keyType": {
+          "type": "string",
+          "enum": [
+            "auth",
+            "client",
+            "api",
+            "federated"
+          ]
+        },
+        "expirySeconds": {
+          "type": "integer"
+        },
+        "created": {
+          "type": "string"
+        },
+        "updated": {
+          "type": "string"
+        },
+        "expires": {
+          "type": "string"
+        },
+        "revoked": {
+          "type": "string"
+        },
+        "capabilities": {
+          "$ref": "#/components/schemas/KeyCapabilities"
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "description": {
+          "type": "string"
+        },
+        "invalid": {
+          "type": "boolean"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "audience": {
+          "type": "string"
+        },
+        "issuer": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "customClaimRules": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "PostureIntegration": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": [
+            "falcon",
+            "intune",
+            "jamfpro",
+            "kandji",
+            "kolide",
+            "sentinelone"
+          ]
+        },
+        "cloudId": {
+          "type": "string"
+        },
+        "clientId": {
+          "type": "string"
+        },
+        "tenantId": {
+          "type": "string"
+        },
+        "clientSecret": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "configUpdated": {
+          "type": "string"
+        },
+        "status": {
+          "type": "object",
+          "properties": {
+            "lastSync": {
+              "type": "string"
+            },
+            "error": {
+              "type": "string"
+            },
+            "providerHostCount": {
+              "type": "integer"
+            },
+            "matchedCount": {
+              "type": "integer"
+            },
+            "possibleMatchedCount": {
+              "type": "integer"
+            }
+          }
+        }
+      }
+    },
+    "User": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "loginName": {
+          "type": "string"
+        },
+        "profilePicUrl": {
+          "type": "string"
+        },
+        "tailnetId": {
+          "type": "string"
+        },
+        "created": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "member",
+            "shared"
+          ]
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "owner",
+            "member",
+            "admin",
+            "it-admin",
+            "network-admin",
+            "billing-admin",
+            "auditor"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "idle",
+            "suspended",
+            "needs-approval",
+            "over-billing-limit"
+          ]
+        },
+        "deviceCount": {
+          "type": "integer"
+        },
+        "lastSeen": {
+          "type": "string"
+        },
+        "currentlyConnected": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Contact": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string"
+        },
+        "fallbackEmail": {
+          "type": "string"
+        },
+        "needsVerification": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Webhook": {
+      "type": "object",
+      "properties": {
+        "endpointId": {
+          "type": "string"
+        },
+        "endpointUrl": {
+          "type": "string"
+        },
+        "providerType": {
+          "type": "string",
+          "enum": [
+            "slack",
+            "mattermost",
+            "googlechat",
+            "discord"
+          ]
+        },
+        "creatorLoginName": {
+          "type": "string"
+        },
+        "created": {
+          "type": "string"
+        },
+        "lastModified": {
+          "type": "string"
+        },
+        "subscriptions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "nodeCreated",
+              "nodeNeedsApproval",
+              "nodeApproved",
+              "nodeKeyExpiringInOneDay",
+              "nodeKeyExpired",
+              "nodeDeleted",
+              "nodeSigned",
+              "nodeNeedsSignature",
+              "policyUpdate",
+              "userCreated",
+              "userNeedsApproval",
+              "userSuspended",
+              "userRestored",
+              "userDeleted",
+              "userApproved",
+              "userRoleUpdated",
+              "subnetIPForwardingNotEnabled",
+              "exitNodeIPForwardingNotEnabled"
+            ]
+          }
+        },
+        "secret": {
+          "type": "string"
+        }
+      }
+    },
+    "providerType": {
+      "type": "string",
+      "enum": [
+        "slack",
+        "mattermost",
+        "googlechat",
+        "discord"
+      ]
+    },
+    "subscriptions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "nodeCreated",
+          "nodeNeedsApproval",
+          "nodeApproved",
+          "nodeKeyExpiringInOneDay",
+          "nodeKeyExpired",
+          "nodeDeleted",
+          "nodeSigned",
+          "nodeNeedsSignature",
+          "policyUpdate",
+          "userCreated",
+          "userNeedsApproval",
+          "userSuspended",
+          "userRestored",
+          "userDeleted",
+          "userApproved",
+          "userRoleUpdated",
+          "subnetIPForwardingNotEnabled",
+          "exitNodeIPForwardingNotEnabled"
+        ]
+      }
+    },
+    "TailnetSettings": {
+      "type": "object",
+      "properties": {
+        "aclsExternallyManagedOn": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "aclsExternalLink": {
+          "type": "string"
+        },
+        "adminConsoleSessionTimeoutMinutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 43200
+        },
+        "devicesApprovalOn": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "devicesAutoUpdatesOn": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "devicesKeyDurationDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 180
+        },
+        "usersApprovalOn": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "usersRoleAllowedToJoinExternalTailnets": {
+          "type": "string",
+          "enum": [
+            "none",
+            "admin",
+            "member"
+          ]
+        },
+        "networkFlowLoggingOn": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "regionalRoutingOn": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "routeSelection": {
+          "type": [
+            "string"
+          ],
+          "enum": [
+            "active-passive-failover",
+            "regional-routing",
+            "regional-routing-failover",
+            "magicroute"
+          ]
+        },
+        "postureIdentityCollectionOn": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "httpsEnabled": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "VIPServiceInfo": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "addrs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "comment": {
+          "type": "string"
+        },
+        "ports": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "VIPServiceInfoPut": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "addrs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "$ref": "#/components/schemas/VIPServiceInfo"
+        }
+      ]
+    },
+    "ServiceHostInfo": {
+      "type": "object",
+      "properties": {
+        "stableNodeID": {
+          "type": "string"
+        },
+        "approvalLevel": {
+          "type": "string",
+          "enum": [
+            "not-approved",
+            "approved:auto",
+            "approved:manual"
+          ]
+        },
+        "configured": {
+          "type": "string"
+        }
+      }
+    },
+    "VIPServiceApproval": {
+      "type": "object",
+      "properties": {
+        "approved": {
+          "type": "boolean"
+        },
+        "autoApproved": {
+          "type": "boolean"
+        }
+      }
+    },
+    "OAuthApp": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "redirectURIs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "allowedNodeAttributes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "clientSecret": {
+          "type": "string"
+        },
+        "created": {
+          "type": "string"
+        },
+        "updated": {
+          "type": "string"
+        }
+      }
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 50
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "redirectURIs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "scopes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "allowedNodeAttributes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "OrganizationTailnet": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "orgId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "ListOrganizationTailnetsResponse": {
+      "type": "object",
+      "properties": {
+        "tailnets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/OrganizationTailnet"
+          }
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "totalCount": {
+          "type": "integer"
+        }
+      }
+    },
+    "CreateOrganizationTailnetRequest": {
+      "type": "object",
+      "required": [
+        "displayName"
+      ],
+      "properties": {
+        "displayName": {
+          "type": "string"
+        }
+      }
+    },
+    "TailnetOAuthClient": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "secret": {
+          "type": "string"
+        }
+      }
+    },
+    "CreateOrganizationTailnetResponse": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "orgId": {
+          "type": "string"
+        },
+        "dnsName": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "oauthClient": {
+          "$ref": "#/components/schemas/TailnetOAuthClient"
+        },
+        "alreadyExists": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}
