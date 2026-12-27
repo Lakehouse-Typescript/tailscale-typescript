@@ -90,6 +90,12 @@ node dist/cli.js mesh app db
 
 `mesh` prints each node's socket and addresses. In another terminal run `node dist/cli.js status --socket PATH` with one of the printed paths. Use Ctrl+C to shut down the mesh.
 
+## Handle errors
+
+Import `TailscaleError` and `isTailscaleError` from
+`tailscale-typescript/errors`. Use `isTailscaleError(error, 429)` to narrow a caught value and its
+`status` in TypeScript. The guard checks the error class and the exact status.
+
 ## Development
 
 | Command | Checks |
