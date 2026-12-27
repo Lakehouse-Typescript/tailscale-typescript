@@ -92,9 +92,10 @@ node dist/cli.js mesh app db
 
 ## Handle errors
 
-Import `TailscaleError` and `isTailscaleError` from
-`tailscale-typescript/errors`. Use `isTailscaleError(error, 429)` to narrow a caught value and its
-`status` in TypeScript. The guard checks the error class and the exact status.
+Import `TailscaleError` and `isTailscaleError` from `tailscale-typescript` or
+`tailscale-typescript/errors`. Use `isTailscaleError(error, 429)` to narrow a
+caught value and its `status` in TypeScript. The guard checks the error class
+and the exact status.
 
 ## Development
 
