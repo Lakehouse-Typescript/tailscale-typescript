@@ -43,7 +43,7 @@ export class Management {
       throw new RangeError("Expected a positive lifetime up to 90 days");
     const key = "tskey-auth-" + randomBytes(32).toString("base64url");
     const expires = Date.now() + ttlMs;
-    const metadata: Key = {
+    const metadata = {
       id: "k" + randomBytes(12).toString("hex"),
       keyType: "auth",
       created: new Date().toISOString(),
@@ -51,7 +51,7 @@ export class Management {
       expirySeconds: ttlMs / 1000,
       capabilities: caps,
       description,
-    };
+    } satisfies Key;
     this.#keys.set(hash(key).toString("hex"), { expires, hostname, metadata });
     return { ...metadata, key };
   }
@@ -66,8 +66,9 @@ export class Management {
       grant.expires <= Date.now() ||
       (grant.hostname && grant.hostname !== hostname)
     )
-      return false;
-    return this.#keys.delete(id);
+      return;
+    this.#keys.delete(id);
+    return grant.metadata;
   }
   expire() {
     for (const [id, grant] of this.#keys)

@@ -4,6 +4,8 @@
 
 `new LocalClient()` uses `/var/run/tailscale/tailscaled.sock`. Pass `{ socketPath }` to select a specific daemon. The CLI accepts `TS_SOCKET` or `--socket`. The socket grants access to the daemon according to the operating system's permissions.
 
+The default `timeoutMs` is 15 seconds. It covers the complete response for ordinary calls and connection setup for `dial` and `watch`. A timeout raises `TimeoutError`. Cancelling with an `AbortSignal` preserves the caller's reason. A watch stays open across quiet periods once the daemon sends successful headers.
+
 ```js
 import { LocalClient } from "tailscale-typescript/local";
 
@@ -43,7 +45,7 @@ The control listener, TLS relay and STUN responder bind to IPv4 loopback. The se
 
 Use `startControlServer({ grants: [] })` to start with isolated nodes. Omit `grants` to allow communication among all enrolled nodes. Each grant selects source and destination hostnames and TCP/UDP destination ports. `mesh.setGrants(rules)` replaces the complete grant list and streams it to peers. Clients apply changes asynchronously. Grants follow names across re-enrollment. Use hostname-bound keys and trusted participants, especially when local services hold sensitive data.
 
-`mesh.addNode(name)` starts an isolated userspace process with a private state directory and a single-use key bound to that name. It waits for the daemon's Running event. The default enrollment deadline is 20 seconds. Use `binary`, `timeoutMs`, `signal` and `onLog` as needed. Treat daemon logs as private operational data.
+`mesh.addNode(name)` starts an isolated userspace process with a private state directory and a single-use key bound to that name. It waits for the daemon's Running event. The default enrollment deadline is 20 seconds. Use `binary`, `timeoutMs`, `signal` and `onLog` as needed. If startup is cancelled after registration, the mesh removes that identity and releases the name for an immediate retry. Treat daemon logs as private operational data.
 
 For a separately managed process, call `mesh.issueKey(60_000, "worker")` and pass the result to `startNode({ hostname: "worker", controlURL: mesh.url, authKey, binary })`. The first argument is a key lifetime in milliseconds. Call `mesh.revokeKey(key)` to retire an unused key. Close separately managed nodes explicitly. `mesh.close()` closes all nodes created with `addNode` and the control and relay listeners. Both server and managed nodes support async disposal.
 

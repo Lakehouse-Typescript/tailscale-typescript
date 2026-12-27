@@ -1,6 +1,7 @@
 import { Agent, request, type IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import { setTimeout as delay } from "node:timers/promises";
+import { checkTimeout, withDeadline } from "../deadline.js";
 
 export interface PeerStatus {
   ID: string;
@@ -112,6 +113,16 @@ export class LocalError extends Error {
   }
 }
 const maxResponseBytes = 32 * 1024 * 1024;
+async function errorPreview(res: IncomingMessage) {
+  res.setEncoding("utf8");
+  let text = "";
+  for await (const chunk of res) {
+    text += text ? chunk : (chunk as string).trimStart();
+    if (text.length >= 1024) break;
+  }
+  return text.slice(0, 1024).trimEnd();
+}
+
 async function collect(res: IncomingMessage) {
   const chunks: Buffer[] = [];
   let size = 0;
@@ -132,13 +143,13 @@ export class LocalClient {
   constructor(options: LocalOptions = {}) {
     this.socketPath =
       options.socketPath ?? "/var/run/tailscale/tailscaled.sock";
-    this.timeoutMs = options.timeoutMs ?? 15_000;
     if (
-      !Number.isSafeInteger(this.timeoutMs) ||
-      this.timeoutMs < 1 ||
-      this.timeoutMs > 2147483647
+      typeof this.socketPath !== "string" ||
+      !this.socketPath ||
+      (!this.socketPath.startsWith("\0") && this.socketPath.includes("\0"))
     )
-      throw new RangeError("Invalid timeout");
+      throw new TypeError("Expected a Unix socket path");
+    this.timeoutMs = checkTimeout(options.timeoutMs ?? 15_000);
   }
   #request(
     method: string,
@@ -160,19 +171,14 @@ export class LocalClient {
       signal,
     });
   }
-  async #send(
+  async #open(
     method: string,
     path: string,
-    body?: unknown,
-    signal?: AbortSignal,
+    body: unknown,
+    signal: AbortSignal,
     headers: Record<string, string> = {},
     watch = false,
   ) {
-    const timeout = watch ? undefined : AbortSignal.timeout(this.timeoutMs);
-    const abort =
-      timeout && signal
-        ? AbortSignal.any([timeout, signal])
-        : (timeout ?? signal);
     const payload = body === undefined ? undefined : JSON.stringify(body);
     if (payload !== undefined) headers["Content-Type"] = "application/json";
     const res = await new Promise<IncomingMessage>((resolve, reject) => {
@@ -180,7 +186,7 @@ export class LocalClient {
       // independent, and retry a stale pooled connection once on a fresh socket.
       const send = (agent: Agent | false) => {
         let received = false;
-        const req = this.#request(method, path, headers, abort, agent);
+        const req = this.#request(method, path, headers, signal, agent);
         req
           .once("error", (error: NodeJS.ErrnoException) => {
             if (
@@ -188,7 +194,7 @@ export class LocalClient {
               req.reusedSocket &&
               !received &&
               error.code === "ECONNRESET" &&
-              !abort?.aborted
+              !signal.aborted
             )
               send(false);
             else reject(error);
@@ -212,12 +218,26 @@ export class LocalClient {
     if (!res.statusCode || res.statusCode < 200 || res.statusCode >= 300)
       throw new LocalError(
         res.statusCode ?? 0,
-        (await collect(res)).trim().slice(0, 1024),
+        await errorPreview(res),
       );
     return res;
   }
+  #send(
+    method: string,
+    path: string,
+    body?: unknown,
+    signal?: AbortSignal,
+    headers?: Record<string, string>,
+  ) {
+    return withDeadline(this.timeoutMs, signal, async (abort) => {
+      const res = await this.#open(method, path, body, abort, headers);
+      const text = await collect(res);
+      abort.throwIfAborted();
+      return { text, headers: res.headers };
+    });
+  }
   async #empty(path: string, body?: unknown, signal?: AbortSignal) {
-    await collect(await this.#send("POST", path, body, signal));
+    await this.#send("POST", path, body, signal);
   }
   async #json<T>(
     method: string,
@@ -225,8 +245,8 @@ export class LocalClient {
     body?: unknown,
     signal?: AbortSignal,
   ): Promise<T> {
-    const data = await collect(await this.#send(method, path, body, signal));
-    return JSON.parse(data) as T;
+    const { text } = await this.#send(method, path, body, signal);
+    return JSON.parse(text) as T;
   }
   status(options: { peers?: boolean; signal?: AbortSignal } = {}) {
     return this.#json<Status>(
@@ -294,11 +314,11 @@ export class LocalClient {
     );
   }
   async metrics(signal?: AbortSignal) {
-    return collect(await this.#send("GET", "metrics", undefined, signal));
+    return (await this.#send("GET", "metrics", undefined, signal)).text;
   }
   async getServeConfig(signal?: AbortSignal) {
     const res = await this.#send("GET", "serve-config", undefined, signal);
-    const config: ServeConfig | null = JSON.parse(await collect(res));
+    const config: ServeConfig | null = JSON.parse(res.text);
     return { config, etag: res.headers.etag };
   }
   async setServeConfig(
@@ -306,26 +326,30 @@ export class LocalClient {
     etag?: string,
     signal?: AbortSignal,
   ) {
-    await collect(
-      await this.#send(
-        "POST",
-        "serve-config",
-        config,
-        signal,
-        etag ? { "If-Match": etag } : {},
-      ),
+    await this.#send(
+      "POST",
+      "serve-config",
+      config,
+      signal,
+      etag ? { "If-Match": etag } : {},
     );
   }
   async *watch(
     options: { mask?: number; signal?: AbortSignal } = {},
   ): AsyncGenerator<Notification> {
-    const res = await this.#send(
-      "GET",
-      "watch-ipn-bus?mask=" + (options.mask ?? 2),
-      undefined,
-      options.signal,
-      {},
-      true,
+    const { mask = 2, signal } = options;
+    if (!Number.isSafeInteger(mask) || mask < 0)
+      throw new RangeError("Expected a nonnegative watch mask");
+    // Only opening the stream has a deadline. A quiet watch can stay open.
+    const res = await withDeadline(this.timeoutMs, signal, (abort) =>
+      this.#open(
+        "GET",
+        "watch-ipn-bus?mask=" + mask,
+        undefined,
+        abort,
+        {},
+        true,
+      ),
     );
     try {
       // LF cannot occur inside a UTF-8 sequence. Scan only new bytes and
@@ -335,7 +359,7 @@ export class LocalClient {
       for await (const chunk of res) {
         let start = 0;
         while (start < chunk.length) {
-          options.signal?.throwIfAborted();
+          signal?.throwIfAborted();
           const end = chunk.indexOf(0x0a, start);
           size += (end < 0 ? chunk.length : end) - start;
           if (size > maxResponseBytes)
@@ -355,11 +379,14 @@ export class LocalClient {
           if (line.trim()) yield JSON.parse(line);
         }
       }
-      options.signal?.throwIfAborted();
+      signal?.throwIfAborted();
       if (size) {
         const line = Buffer.concat(parts, size).toString();
         if (line.trim()) yield JSON.parse(line);
       }
+    } catch (error) {
+      signal?.throwIfAborted();
+      throw error;
     } finally {
       res.destroy();
     }
@@ -379,7 +406,12 @@ export class LocalClient {
             p.DNSName === hostname + "."),
       );
       if (peer) return peer;
-      await delay(50, undefined, { signal });
+      try {
+        await delay(50, undefined, { signal });
+      } catch (error) {
+        signal.throwIfAborted();
+        throw error;
+      }
     }
   }
   /** The caller owns the upgraded socket. Only daemon-proxied connections are accepted. */
@@ -397,7 +429,10 @@ export class LocalClient {
       });
       const timeout = AbortSignal.timeout(this.timeoutMs);
       const abort = signal ? AbortSignal.any([signal, timeout]) : timeout;
-      const cancel = () => req.destroy(abort.reason);
+      const cancel = () => {
+        reject(abort.reason);
+        req.destroy();
+      };
       abort.addEventListener("abort", cancel, { once: true });
       const cleanup = () => abort.removeEventListener("abort", cancel);
       req.once("error", (error) => {

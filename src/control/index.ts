@@ -23,6 +23,8 @@ const user = {
 const protocol = "tailscale-control-protocol";
 
 const label = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const validLabel = (value: unknown): value is string =>
+  typeof value === "string" && label.test(value);
 const validKey = (value: unknown, prefix: string): value is string =>
   typeof value === "string" &&
   value.startsWith(prefix + ":") &&
@@ -70,10 +72,28 @@ interface Watcher {
   stream: ServerHttp2Stream;
   compressed: boolean;
 }
+interface PendingJoin {
+  keyId: string;
+  peerId?: string;
+}
 export interface Grant {
   from: string;
   to: string;
   ports: readonly number[];
+}
+function copyGrant(grant: Grant): Grant {
+  if (
+    !validLabel(grant?.from) ||
+    !validLabel(grant.to) ||
+    !Array.isArray(grant.ports)
+  )
+    throw new TypeError("Expected a grant with DNS labels and a list of ports");
+  const ports = [...grant.ports];
+  if (
+    !ports.every((port) => Number.isInteger(port) && port > 0 && port <= 65535)
+  )
+    throw new TypeError("Expected ports from 1 to 65535");
+  return { from: grant.from, to: grant.to, ports };
 }
 export interface ControlOptions {
   port?: number;
@@ -212,7 +232,7 @@ export class ControlServer {
     return this.#management.client(this.url);
   }
   #managed = new Set<Promise<ManagedNode>>();
-  #joining = new Set<string>();
+  #joining = new Map<string, PendingJoin>();
   #shutdown = new AbortController();
   #watches = new Set<Watcher>();
   #connections = new Set<Socket>();
@@ -323,23 +343,29 @@ export class ControlServer {
     return "http://127.0.0.1:" + addr.port;
   }
 
-  issueKey(ttlMs = 60_000, hostname?: string) {
+  #issue(ttlMs: number, hostname?: string) {
     if (this.#closing) throw new Error("Server is closed");
-    if (hostname !== undefined && !label.test(hostname))
+    if (hostname !== undefined && !validLabel(hostname))
       throw new TypeError("Expected a lowercase DNS label");
-    return this.#management.issue(ttlMs, hostname).key;
+    return this.#management.issue(ttlMs, hostname);
+  }
+  issueKey(ttlMs = 60_000, hostname?: string) {
+    return this.#issue(ttlMs, hostname).key;
   }
   async addNode(
     hostname: string,
     options: Omit<NodeOptions, "hostname" | "authKey" | "controlURL"> = {},
   ) {
+    if (!validLabel(hostname))
+      throw new TypeError("Expected a lowercase DNS label");
     if (this.#joining.has(hostname) || this.#byName.has(hostname))
       throw new Error("Hostname already in use");
-    const authKey = this.issueKey(60_000, hostname);
     const signal = options.signal
       ? AbortSignal.any([options.signal, this.#shutdown.signal])
       : this.#shutdown.signal;
-    this.#joining.add(hostname);
+    const { key: authKey, id: keyId } = this.#issue(60_000, hostname);
+    const join: PendingJoin = { keyId };
+    this.#joining.set(hostname, join);
     const pending = startNode({
       ...options,
       hostname,
@@ -350,14 +376,14 @@ export class ControlServer {
     this.#managed.add(pending);
     try {
       const node = await pending;
-      const identity = this.#byName.get(hostname)?.StableID;
       void node.exited.then(() => {
         this.#managed.delete(pending);
-        if (identity) this.remove(identity);
+        if (join.peerId) this.remove(join.peerId);
       });
       return node;
     } catch (error) {
       this.#managed.delete(pending);
+      if (join.peerId) this.remove(join.peerId);
       throw error;
     } finally {
       this.#joining.delete(hostname);
@@ -392,17 +418,11 @@ export class ControlServer {
     return true;
   }
   setGrants(grants?: readonly Grant[]) {
-    for (const grant of grants ?? []) {
-      if (
-        !label.test(grant.from) ||
-        !label.test(grant.to) ||
-        !grant.ports.every(
-          (port) => Number.isInteger(port) && port > 0 && port <= 65535,
-        )
-      )
-        throw new TypeError("Expected DNS labels and ports from 1 to 65535");
-    }
-    this.#grants = structuredClone(grants);
+    if (this.#closing) throw new Error("Server is closed");
+    if (grants !== undefined && !Array.isArray(grants))
+      throw new TypeError("Expected a list of grants");
+    this.#grants =
+      grants === undefined ? undefined : Array.from(grants, copyGrant);
     this.#broadcast({ PacketFilter: this.#filter() });
   }
   #filter() {
@@ -471,11 +491,14 @@ export class ControlServer {
     }
     if (!peer) {
       const name = req.Hostinfo?.Hostname?.toLowerCase() ?? "";
-      if (!label.test(name) || this.#byName.has(name))
+      if (!validLabel(name) || this.#byName.has(name))
         return { Error: "Expected a unique DNS label" };
       if (this.#next > 65534) return { Error: "Address pool full" };
-      if (!this.#management.consume(req.Auth?.AuthKey ?? "", name))
-        return { Error: "Invalid or expired enrollment key" };
+      const enrollment = this.#management.consume(
+        req.Auth?.AuthKey ?? "",
+        name,
+      );
+      if (!enrollment) return { Error: "Invalid or expired enrollment key" };
       const id = this.#next++;
       peer = {
         ID: id,
@@ -500,6 +523,10 @@ export class ControlServer {
       this.#byName.set(name, peer);
       this.#byId.set(peer.StableID, peer);
       this.#byId.set(String(peer.ID), peer);
+      // Registration precedes daemon readiness. Only roll back the identity
+      // enrolled with this addNode call's key, even if the name is reused.
+      const join = this.#joining.get(name);
+      if (join && join.keyId === enrollment.id) join.peerId = peer.StableID;
       this.#broadcast({
         PeersChanged: [peer],
         PacketFilter: this.#grants ? this.#filter() : undefined,

@@ -1,7 +1,7 @@
 {
   "name": "tailscale-typescript",
   "version": "0.1.0",
-  "description": "Automate a Tailscale network, connect to a local daemon, or run a private three-node mesh from TypeScript.",
+  "description": "Automate a Tailscale network, connect to a local daemon, or run a private development mesh from TypeScript.",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
@@ -14,6 +14,8 @@
     "LICENSE"
   ],
   "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     "./errors": {
       "types": "./dist/error-catalog.d.ts",

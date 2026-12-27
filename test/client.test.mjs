@@ -17,6 +17,23 @@ const contract = JSON.parse(
 const fake = (fetch, options = {}) =>
   new TailscaleClient({ token: "test-token", fetch, ...options });
 
+function example(schema, text = "test") {
+  if (schema.$ref)
+    return example(contract.schemas[schema.$ref.split("/").at(-1)], text);
+  if (schema.enum) return schema.enum[0];
+  if (schema.oneOf) return example(schema.oneOf[0]);
+  if (schema.allOf)
+    return Object.assign({}, ...schema.allOf.map((s) => example(s)));
+  if (schema.type === "object")
+    return Object.fromEntries(
+      (schema.required ?? []).map((k) => [k, example(schema.properties[k])]),
+    );
+  if (schema.type === "array") return [example(schema.items)];
+  if (schema.type === "boolean") return false;
+  if (schema.type === "string") return text;
+  assert.fail("Missing example for " + JSON.stringify(schema));
+}
+
 test("every operation dispatches to the documented verb and route", async () => {
   assert.equal(operations.length, 93);
   assert.deepEqual(
@@ -27,11 +44,10 @@ test("every operation dispatches to the documented verb and route", async () => 
     const op = contract.methods[id];
     const params = {};
     for (const p of op.params) {
-      if (p.in === "path") params[p.name] = "id /" + p.name;
-      if (p.in === "query" && p.required)
-        params[p.name] = p.schema.type === "boolean" ? false : "test";
+      if (p.in === "path") params[p.name] = example(p.schema, "id /" + p.name);
+      if (p.in === "query" && p.required) params[p.name] = example(p.schema);
     }
-    if (op.body) params.body = {};
+    if (op.body) params.body = example(op.body);
     let calls = 0;
     const client = fake(async (url, init) => {
       calls++;
@@ -43,7 +59,7 @@ test("every operation dispatches to the documented verb and route", async () => 
         encodeURIComponent(params[k]),
       );
       assert.equal(new URL(url).pathname, "/api/v2" + path, id);
-      assert.equal(init.body, op.body ? "{}" : undefined, id);
+      assert.equal(init.body, JSON.stringify(params.body), id);
       return op.response
         ? Response.json({ id })
         : new Response(null, { status: 204 });
@@ -170,6 +186,149 @@ test("invalid parameters fail before authentication", async () => {
   assert.throws(() => describe("toString"));
   assert.equal(calls, 0);
 });
+test("request constraints apply before authentication and keep input values private", async () => {
+  let tokens = 0;
+  const api = fake(() => assert.fail(), {
+    token: () => {
+      tokens++;
+      return "test";
+    },
+  });
+  const invalid = [
+    ["deleteTailnet", null, /parameter object/],
+    ["deleteTailnet", [], /parameter object/],
+    ["deleteTailnet", new Date(), /parameter object/],
+    ["deleteTailnet", { tailnet: null }, /tailnet/],
+    ["listTailnetKeys", { all: [] }, /all.*boolean/],
+    ["listTailnetDevices", { filters: false }, /filters/],
+    ["listTailnetDevices", { filters: new Map() }, /filters/],
+    ["listTailnetDevices", { filters: { age: [NaN] } }, /filters/],
+    ["listTailnetDevices", { fields: "private-value" }, /fields.*all/],
+    [
+      "listConfigurationAuditLogs",
+      { start: "a", end: "b", actor: "a" },
+      /actor.*array/,
+    ],
+    [
+      "listConfigurationAuditLogs",
+      { start: "a", end: "b", event: ["private-value"] },
+      /event\[0\]/,
+    ],
+    ["listOrganizationTailnets", { organization: "-", limit: 0 }, /limit.*1/],
+    [
+      "listOrganizationTailnets",
+      { organization: "-", limit: 101 },
+      /limit.*100/,
+    ],
+    [
+      "listOrganizationTailnets",
+      { organization: "-", limit: 2.5 },
+      /limit.*integer/,
+    ],
+    ["disableLogStreaming", { logType: "private-value" }, /logType/],
+    ["setPolicyFile", { body: {}, ifMatch: "   " }, /ETag/],
+    [
+      "setPolicyFile",
+      { body: {}, ifMatch: "private-value\nsecond line" },
+      /ETag/,
+    ],
+    [
+      "updateTailnetSettings",
+      { body: { devicesApprovalOn: Infinity } },
+      /finite.*body/,
+    ],
+    [
+      "batchUpdateCustomDevicePostureAttributes",
+      { body: { nodes: { node: { key: NaN } } } },
+      /finite.*body/,
+    ],
+    ["setSplitDns", { body: new Map() }, /JSON objects/],
+    [
+      "setDeviceName",
+      { deviceId: "a", body: { name: undefined } },
+      /body.name/,
+    ],
+    [
+      "authorizeDevice",
+      { deviceId: "a", body: { authorized: "private-value" } },
+      /body.authorized.*boolean/,
+    ],
+    [
+      "createUserInvites",
+      { body: [{ role: "private-value" }] },
+      /body\[0\].role/,
+    ],
+    [
+      "createWebhook",
+      { body: { endpointUrl: "private-value", subscriptions: [false] } },
+      /subscriptions\[0\]/,
+    ],
+    [
+      "createKey",
+      {
+        body: {
+          capabilities: {
+            devices: { create: { nodeAttributes: { test: 1.5 } } },
+          },
+        },
+      },
+      /nodeAttributes/,
+    ],
+    ["setSplitDns", { body: { "private-value": [false] } }, /body\[\*\]\[0\]/],
+    [
+      "updateService",
+      { serviceName: "svc:test", body: { displayName: "🚀".repeat(65) } },
+      /displayName.*64/,
+    ],
+    ["validateAndTestPolicyFile", { body: [{ src: false }] }, /body\[0\].src/],
+  ];
+  for (const [id, data, pattern] of invalid) {
+    await assert.rejects(
+      api.call(id, data),
+      (error) => {
+        assert.ok(error instanceof TypeError);
+        assert.match(error.message, pattern);
+        assert.doesNotMatch(error.message, /private-value/);
+        return true;
+      },
+      id,
+    );
+  }
+  assert.throws(() => api.writePolicy("{}", "  "), /ETag/);
+  assert.equal(tokens, 0);
+});
+test("operation descriptions expose independent schemas and accept valid boundary inputs", async () => {
+  const first = describe("listOrganizationTailnets");
+  assert.deepEqual(first.parameters.limit, {
+    type: "integer",
+    minimum: 1,
+    maximum: 100,
+  });
+  first.parameters.limit.maximum = 2;
+  assert.equal(
+    describe("listOrganizationTailnets").parameters.limit.maximum,
+    100,
+  );
+  const api = fake(async () => Response.json({}));
+  await api.listOrganizationTailnets({ organization: "-", limit: 100 });
+  await api.updateService({
+    serviceName: "svc:test",
+    body: { displayName: "🚀".repeat(64) },
+  });
+  await api.updateTailnetSettings({
+    body: { devicesApprovalOn: null, devicesKeyDurationDays: 1 },
+  });
+  await api.setSplitDns({
+    body: { "mesh.test": null, "example.org": ["127.0.0.1"] },
+  });
+  await api.validateAndTestPolicyFile({
+    body: [{ src: "group:test", srcPostureAttrs: { healthy: true } }],
+  });
+  await api.validateAndTestPolicyFile({ body: "{ // preserve\n}" });
+  await api.batchUpdateCustomDevicePostureAttributes({
+    body: { nodes: { test: { cpu: { value: 0.5 }, old: null } } },
+  });
+});
 test("cancellation is isolated across shared OAuth lookups", async () => {
   let exchanges = 0;
   const api = new TailscaleClient({
@@ -188,6 +347,69 @@ test("cancellation is isolated across shared OAuth lookups", async () => {
   await assert.rejects(first, (e) => e.name === "TimeoutError");
   assert.deepEqual(await second, { devices: [] });
   assert.equal(exchanges, 1);
+});
+test("malformed OAuth successes stay out of the cache and recover on the next call", async () => {
+  const responses = [
+    new Response("private-value"),
+    Response.json(null),
+    Response.json({ access_token: "private-value invalid", expires_in: 3600 }),
+    Response.json({ access_token: "valid", expires_in: 3600 }),
+  ];
+  let exchanges = 0;
+  const oauth = {
+    clientId: "example",
+    clientSecret: "test",
+    scopes: ["devices:read"],
+  };
+  const api = new TailscaleClient({
+    oauth,
+    fetch: async (url, { body, headers }) => {
+      if (url.endsWith("/oauth/token")) {
+        assert.equal(body.get("scope"), "devices:read");
+        return responses[exchanges++];
+      }
+      assert.equal(headers.get("authorization"), "Bearer valid");
+      return Response.json({ devices: [] });
+    },
+  });
+  oauth.scopes.push("other");
+  for (let i = 0; i < 3; i++) {
+    const results = await Promise.allSettled([
+      api.listTailnetDevices(),
+      api.listTailnetDevices(),
+    ]);
+    for (const { reason } of results) {
+      assert.ok(reason instanceof TailscaleError);
+      assert.equal(reason.operation, "oauth");
+      assert.equal(reason.status, 200);
+      assert.doesNotMatch(reason.details, /private-value/);
+    }
+    assert.equal(exchanges, i + 1);
+  }
+  await api.listTailnetDevices();
+  await api.listTailnetDevices();
+  assert.equal(exchanges, 4);
+});
+test("invalid client credentials and ambiguous base URLs fail locally", async () => {
+  for (const oauth of [
+    {},
+    { clientId: "id", clientSecret: " " },
+    { clientId: "id", clientSecret: "test", scopes: [false] },
+  ])
+    assert.throws(() => new TailscaleClient({ oauth }), TypeError);
+  for (const token of ["", "with space", "with\nlinebreak", 42])
+    assert.throws(() => new TailscaleClient({ token }), TypeError);
+  for (const suffix of ["?", "#", "?x", "#x"])
+    assert.throws(
+      () =>
+        new TailscaleClient({
+          token: "test",
+          baseURL: "https://example.org/api/v2" + suffix,
+        }),
+      TypeError,
+    );
+  const api = fake(() => assert.fail(), { token: () => null });
+  await assert.rejects(api.listUsers(), /Invalid bearer token/);
 });
 test("an immediate retry starts a new OAuth exchange after abort or timeout", async () => {
   let exchanges = 0;

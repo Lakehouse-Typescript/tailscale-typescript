@@ -1,3 +1,7 @@
+import { checkTimeout, withDeadline } from "./deadline.js";
+import { serviceURL } from "./service-url.js";
+import { isRecord } from "./validation.js";
+import { prepare } from "./request.js";
 import {
   routes,
   type Inputs,
@@ -5,6 +9,7 @@ import {
   type Operation,
   type Schemas,
 } from "./generated.js";
+export type { InputSchema } from "./validation.js";
 export type {
   Inputs,
   Outputs,
@@ -66,93 +71,6 @@ export function describe(operation: Operation) {
     throw new TypeError("Unknown API operation");
   return structuredClone(routes[operation]);
 }
-function segment(value: unknown) {
-  if (
-    typeof value !== "string" ||
-    !value.trim() ||
-    value === "." ||
-    value === ".."
-  )
-    throw new TypeError("Expected a nonempty path segment");
-  return encodeURIComponent(value);
-}
-function append(query: URLSearchParams, key: string, value: unknown) {
-  if (value === undefined) return;
-  for (const v of Array.isArray(value) ? value : [value]) {
-    if (!["number", "boolean", "string"].includes(typeof v))
-      throw new TypeError("Expected a scalar query parameter");
-    query.append(key, String(v));
-  }
-}
-// Public descriptions are copies. Internal request plans only retain static
-// route metadata, never a caller's tailnet, path values or credentials.
-const plans = new Map<Operation, ReturnType<typeof compileRoute>>();
-function compileRoute(id: Operation) {
-  if (!Object.hasOwn(routes, id)) throw new TypeError("Unknown API operation");
-  const route = routes[id];
-  const allowed = new Set([
-    ...route.query,
-    ...route.headers,
-    ...route.required,
-  ]);
-  if (route.path.includes("{tailnet}")) allowed.add("tailnet");
-  if (id === "listTailnetDevices") allowed.add("filters");
-  const parts = route.path.split(/\{(\w+)\}/);
-  return { route, allowed, parts };
-}
-function prepare(
-  id: Operation,
-  params: Record<string, unknown>,
-  tailnet: string,
-  raw: boolean,
-) {
-  let plan = plans.get(id);
-  if (!plan) {
-    plan = compileRoute(id);
-    plans.set(id, plan);
-  }
-  const { route, allowed, parts } = plan;
-  for (const key of Object.keys(params))
-    if (!allowed.has(key)) throw new TypeError("Unexpected parameter " + key);
-  for (const key of route.required)
-    if (params[key] == null) throw new TypeError("Missing parameter " + key);
-  let path = parts[0]!;
-  for (let i = 1; i < parts.length; i += 2) {
-    const name = parts[i]!;
-    path +=
-      segment(name === "tailnet" ? (params.tailnet ?? tailnet) : params[name]) +
-      parts[i + 1]!;
-  }
-  if (route.query.length || params.filters) {
-    const query = new URLSearchParams();
-    for (const name of route.query) append(query, name, params[name]);
-    if (params.filters)
-      for (const [key, value] of Object.entries(params.filters)) {
-        if (!/^[a-zA-Z]\w*$/.test(key) || key === "fields")
-          throw new TypeError("Invalid filter name");
-        append(query, key, value);
-      }
-    if (query.size) path += "?" + query;
-  }
-  const headers = new Headers();
-  if (!(id === "getPolicyFile" && params.details === true))
-    headers.set("Accept", raw ? "application/hujson" : "application/json");
-  if (params.ifMatch !== undefined)
-    headers.set("If-Match", String(params.ifMatch));
-  let body: string | undefined;
-  if (params.body !== undefined) {
-    const hujson = route.hujson && typeof params.body === "string";
-    headers.set(
-      "Content-Type",
-      hujson ? "application/hujson" : "application/json",
-    );
-    body = hujson ? String(params.body) : JSON.stringify(params.body);
-    if (body === undefined)
-      throw new TypeError("Expected a serializable request body");
-  }
-  return { path, headers, body, route };
-}
-
 function retryDelay(response: Response) {
   const value = response.headers.get("retry-after");
   if (!value) return;
@@ -167,6 +85,20 @@ function apiError(id: Operation | "oauth", res: Response, text: string) {
     details = JSON.parse(text);
   } catch {}
   return new TailscaleError(id, res.status, details, retryDelay(res));
+}
+function decodeJSON(
+  id: Operation | "oauth",
+  status: number,
+  text: string,
+): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new TailscaleError(id, status, "Expected a JSON response");
+  }
+}
+function validToken(value: unknown): value is string {
+  return typeof value === "string" && /^[\x21-\x7e]+$/.test(value);
 }
 async function abortable<T>(signal: AbortSignal, run: () => Promise<T>) {
   signal.throwIfAborted();
@@ -214,29 +146,39 @@ export class TailscaleClient {
     waiters: number;
   };
   constructor(options: ClientOptions) {
-    if (!options || Boolean(options.token) === Boolean(options.oauth))
+    if (
+      !options ||
+      (options.token === undefined) === (options.oauth === undefined)
+    )
       throw new TypeError("Supply one token or OAuth client");
-    const base = new URL(options.baseURL ?? "https://api.tailscale.com/api/v2");
-    const local = ["localhost", "127.0.0.1", "[::1]"].includes(base.hostname);
-    if (
-      base.username ||
-      base.password ||
-      base.search ||
-      base.hash ||
-      !(base.protocol === "https:" || (local && base.protocol === "http:"))
-    )
-      throw new TypeError("Use an HTTPS API base URL or loopback HTTP");
-    this.#base = base.href.replace(/\/+$/, "");
-    this.#options = options;
+    if (options.oauth !== undefined) {
+      const { clientId, clientSecret, scopes } = options.oauth;
+      if (
+        typeof clientId !== "string" ||
+        !clientId.trim() ||
+        typeof clientSecret !== "string" ||
+        !clientSecret.trim() ||
+        (scopes !== undefined &&
+          (!Array.isArray(scopes) ||
+            scopes.some((s) => typeof s !== "string" || !s.trim())))
+      )
+        throw new TypeError("Invalid OAuth credentials");
+      this.#options = {
+        oauth: { clientId, clientSecret, scopes: scopes?.slice() },
+        tailnet: options.tailnet,
+      };
+    } else {
+      if (typeof options.token !== "function" && !validToken(options.token))
+        throw new TypeError("Invalid bearer token");
+      this.#options = { token: options.token, tailnet: options.tailnet };
+    }
+    this.#base = serviceURL(
+      options.baseURL ?? "https://api.tailscale.com/api/v2",
+      "API base",
+    );
     this.#fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
-    this.#timeout = options.timeoutMs ?? 30000;
+    this.#timeout = checkTimeout(options.timeoutMs ?? 30000);
     this.#retries = options.retries ?? 2;
-    if (
-      !Number.isSafeInteger(this.#timeout) ||
-      this.#timeout < 1 ||
-      this.#timeout > 2147483647
-    )
-      throw new RangeError("Invalid timeout");
     if (
       !Number.isSafeInteger(this.#retries) ||
       this.#retries < 0 ||
@@ -276,13 +218,15 @@ export class TailscaleClient {
     );
     signal.throwIfAborted();
     if (!res.ok) throw apiError("oauth", res, text);
-    const { access_token: value, expires_in: ttl } = JSON.parse(text) as {
-      access_token: string;
-      expires_in: number;
-    };
-    if (typeof value !== "string" || !value.trim())
-      throw new TypeError("Invalid OAuth response");
-    if (Number.isFinite(ttl) && ttl > 0)
+    const response = decodeJSON("oauth", res.status, text);
+    if (!isRecord(response) || !validToken(response.access_token))
+      throw new TailscaleError(
+        "oauth",
+        res.status,
+        "Expected an OAuth access token",
+      );
+    const { access_token: value, expires_in: ttl } = response;
+    if (typeof ttl === "number" && Number.isFinite(ttl * 1000) && ttl > 0)
       this.#cached = {
         value,
         until: Date.now() + ttl * 1000 - Math.min(60000, ttl * 100),
@@ -320,29 +264,15 @@ export class TailscaleClient {
       leave();
     });
   }
-  async #run<T>(
+  #run<T>(
     id: Operation,
     input: object,
     options: RequestOptions,
     raw = false,
   ): Promise<ApiResponse<T>> {
-    // Keep standalone Node processes alive while waiting on a provider or fetch.
-    const deadline = new AbortController();
-    const signal = options.signal
-      ? AbortSignal.any([options.signal, deadline.signal])
-      : deadline.signal;
-    const timer = setTimeout(
-      () =>
-        deadline.abort(new DOMException("Request timed out", "TimeoutError")),
-      this.#timeout,
+    return withDeadline(this.#timeout, options.signal, (signal) =>
+      abortable(signal, () => this.#execute<T>(id, input, signal, raw)),
     );
-    try {
-      return await abortable(signal, () =>
-        this.#execute<T>(id, input, signal, raw),
-      );
-    } finally {
-      clearTimeout(timer);
-    }
   }
   async #execute<T>(
     id: Operation,
@@ -352,7 +282,7 @@ export class TailscaleClient {
   ): Promise<ApiResponse<T>> {
     const { path, headers, body, route } = prepare(
       id,
-      input as Record<string, unknown>,
+      input,
       this.#options.tailnet ?? "-",
       raw,
     );
@@ -360,8 +290,7 @@ export class TailscaleClient {
     const credentials = this.#token(signal);
     const token =
       typeof credentials === "string" ? credentials : await credentials;
-    if (!token?.trim() || /\s/.test(token))
-      throw new TypeError("Invalid bearer token");
+    if (!validToken(token)) throw new TypeError("Invalid bearer token");
     headers.set("Authorization", "Bearer " + token);
     for (let attempt = 0; ; attempt++) {
       signal.throwIfAborted();
@@ -393,16 +322,7 @@ export class TailscaleClient {
           id === "batchUpdateCustomDevicePostureAttributes"
         )
           data = null;
-        else
-          try {
-            data = JSON.parse(text);
-          } catch {
-            throw new TailscaleError(
-              id,
-              res.status,
-              "Expected a JSON response",
-            );
-          }
+        else data = decodeJSON(id, res.status, text);
       }
       return {
         data: data as T,
@@ -413,7 +333,11 @@ export class TailscaleClient {
     }
   }
   request<K extends Operation>(id: K, ...[input, options]: Args<K>) {
-    return this.#run<Outputs[K]>(id, input ?? {}, options ?? {});
+    return this.#run<Outputs[K]>(
+      id,
+      input === undefined ? {} : input,
+      options ?? {},
+    );
   }
   async call<K extends Operation>(id: K, ...args: Args<K>) {
     return (await this.request(id, ...args)).data;
@@ -422,7 +346,8 @@ export class TailscaleClient {
     return this.#run<string>("getPolicyFile", {}, options, true);
   }
   writePolicy(body: string, ifMatch: string, options: RequestOptions = {}) {
-    if (!ifMatch) throw new TypeError("Supply the current policy ETag");
+    if (typeof ifMatch !== "string" || !ifMatch.trim())
+      throw new TypeError("Supply the current policy ETag");
     return this.#run<string>("setPolicyFile", { body, ifMatch }, options, true);
   }
   async *organizationTailnets(

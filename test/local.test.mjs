@@ -5,8 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once } from "node:events";
 import { createServer } from "node:http";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
+import { setTimeout as delay } from "node:timers/promises";
 import { LocalClient, LocalError, startNode } from "../dist/local/index.js";
 import { startControlServer } from "../dist/control/index.js";
 
@@ -23,6 +24,83 @@ async function fixture(t, handler) {
   });
   return { client: new LocalClient({ socketPath }), server };
 }
+test("local deadlines cover headers, partial bodies, errors and peer discovery", async (t) => {
+  let phase = "headers";
+  const { client } = await fixture(t, (_, res) => {
+    if (phase === "headers") return;
+    if (phase === "peers") return res.end('{"Peer":{}}');
+    if (phase === "error") res.writeHead(503);
+    res.write("partial");
+  });
+  const local = new LocalClient({
+    socketPath: client.socketPath,
+    timeoutMs: 40,
+  });
+  const timedOut = { name: "TimeoutError" };
+  await assert.rejects(local.status(), timedOut);
+  await assert.rejects(local.watch().next(), timedOut);
+  phase = "body";
+  await assert.rejects(local.metrics(), timedOut);
+  phase = "error";
+  await assert.rejects(local.down(), timedOut);
+  phase = "peers";
+  await assert.rejects(local.waitForPeer("missing"), timedOut);
+  assert.deepEqual(await client.status(), { Peer: {} });
+});
+test("open watches outlive setup and preserve the reason for cancellation", async (t) => {
+  let response;
+  const { client } = await fixture(t, (_, res) => {
+    response = res;
+    res.write('{"State":1}\n');
+  });
+  const local = new LocalClient({
+    socketPath: client.socketPath,
+    timeoutMs: 150,
+  });
+  const controller = new AbortController();
+  const events = local.watch({ signal: controller.signal });
+  assert.deepEqual((await events.next()).value, { State: 1 });
+  await delay(175);
+  response.write('{"State":6}\n');
+  assert.deepEqual((await events.next()).value, { State: 6 });
+  const next = events.next();
+  const reason = new Error("stop watch");
+  controller.abort(reason);
+  await assert.rejects(next, (e) => e === reason);
+});
+test("local requests preserve explicit abort reasons and reject invalid settings", async (t) => {
+  const { client, server } = await fixture(t, (_, res) => res.write("{"));
+  const controller = new AbortController();
+  const received = once(server, "request");
+  const read = client.status({ signal: controller.signal });
+  await received;
+  const reason = new Error("done");
+  controller.abort(reason);
+  await assert.rejects(read, (e) => e === reason);
+  await assert.rejects(client.down(controller.signal), (e) => e === reason);
+  await assert.rejects(client.watch({ mask: -1 }).next(), RangeError);
+  assert.throws(() => new LocalClient({ socketPath: "" }), TypeError);
+  assert.throws(
+    () => new LocalClient({ socketPath: "/tmp/invalid\0path" }),
+    TypeError,
+  );
+  assert.equal(
+    new LocalClient({ socketPath: "\0abstract" }).socketPath,
+    "\0abstract",
+  );
+  for (const timeoutMs of [0, 2 ** 31, 1.5]) {
+    assert.throws(() => new LocalClient({ timeoutMs }), RangeError);
+    await assert.rejects(
+      startNode({
+        hostname: "test",
+        authKey: "test",
+        controlURL: "http://127.0.0.1",
+        timeoutMs,
+      }),
+      RangeError,
+    );
+  }
+});
 test("Unix requests carry the local host and mask only supplied preference fields", async (t) => {
   const { client } = await fixture(t, async (req, res) => {
     assert.equal(req.headers.host, "local-tailscaled.sock");
@@ -107,6 +185,16 @@ test("dial retains bytes that arrived with the HTTP upgrade", async (t) => {
   assert.equal(text, "first bytes");
   assert.throws(() => client.dial("a", 0), RangeError);
 });
+test("a complete error preview releases a response that stays open", async (t) => {
+  const { client } = await fixture(t, (_, res) => {
+    res.writeHead(503);
+    res.write("雪".repeat(2048));
+  });
+  const local = new LocalClient({ socketPath: client.socketPath, timeoutMs: 1000 });
+  await assert.rejects(local.status(), (e) =>
+    e instanceof LocalError && e.status === 503 && e.message.endsWith("雪".repeat(1024)),
+  );
+});
 test("local errors include status and a declined dial stays local", async (t) => {
   const { client } = await fixture(t, (req, res) => {
     if (req.url.endsWith("/dial"))
@@ -159,8 +247,19 @@ test("management HTTP requires authentication and returns each enrollment secret
     () => control.setGrants([{ from: "a", to: "b", ports: [65536] }]),
     TypeError,
   );
+  for (const invalid of [
+    null,
+    {},
+    [null],
+    [{ from: null, to: 1, ports: [80] }],
+    [{ from: "a", to: "b", ports: Array(1) }],
+  ])
+    assert.throws(() => control.setGrants(invalid), TypeError);
+  await assert.rejects(control.addNode(undefined), TypeError);
+  assert.throws(() => control.issueKey(1000, null), TypeError);
   await control.close();
   assert.throws(() => control.issueKey(), /closed/);
+  assert.throws(() => control.setGrants([]), /closed/);
 });
 test("startup rejects missing executables and responds to cancellation", async (t) => {
   const control = await startControlServer();
@@ -201,6 +300,36 @@ test("CLI prints available operations and reads daemon IPs over the selected soc
   );
 });
 
+test(
+  "CLI watch closes cleanly when its output pipe closes",
+  { timeout: 5000 },
+  async (t) => {
+    let response;
+    const { client } = await fixture(t, (_, res) => {
+      response = res;
+      res.write('{"State":1}\n');
+    });
+    const child = spawn(
+      process.execPath,
+      ["dist/cli.js", "watch", "--socket", client.socketPath],
+      { timeout: 3500 },
+    );
+    t.after(() => child.kill());
+    let errors = "";
+    child.stderr.on("data", (data) => {
+      errors += data;
+    });
+    const exited = once(child, "close");
+    const [event] = await once(child.stdout, "data");
+    assert.deepEqual(JSON.parse(event), { State: 1 });
+    const closed = once(child.stdout, "close");
+    child.stdout.destroy();
+    await closed;
+    response.write('{"State":6}\n');
+    assert.deepEqual(await exited, [0, null]);
+    assert.equal(errors, "");
+  },
+);
 test("status reads reuse a socket and recover once from an idle reset", async (t) => {
   const sockets = [];
   const { client } = await fixture(t, (req, res) => {

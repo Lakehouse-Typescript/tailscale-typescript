@@ -2,6 +2,29 @@
 
 The management client uses the operation names in the [official API schema](https://api.tailscale.com/api/v2?outputOpenapiSchema=true). The snapshot covers 93 operations on 60 paths. Use `operations` to enumerate names and `describe(name)` for HTTP methods, paths and parameters. `Inputs`, `Outputs` and `Schemas` expose the generated TypeScript contracts. Each operation accepts a single input object followed by optional request settings.
 
+## Check a request offline
+
+Use `operations NAME` to inspect required parameters and the shapes of fields in `body`. Pass a JSON object to `api NAME --dry-run` to run the same checks as the SDK. Both commands work offline with the bundled schema.
+
+```sh
+npm exec --offline -- tailscale-ts operations setDeviceName
+printf '%s' '{"deviceId":"n1","body":{"name":"web"}}' |
+  npm exec --offline -- tailscale-ts api setDeviceName --input - --dry-run
+```
+
+```json
+{
+  "dryRun": true,
+  "operation": "setDeviceName",
+  "method": "POST",
+  "path": "/device/{deviceId}/name"
+}
+```
+
+The preview keeps values local and prints the route template. The SDK checks required fields, types, enumerations, numeric bounds and string lengths before authentication. A `TypeError` identifies the field to correct, such as `body.name`. The server checks permissions, resource state and policy semantics when you send the request.
+
+In TypeScript, `describe("setDeviceName").parameters.body` provides a copy of the input schema. Use the exported `InputSchema` type when building your own forms or tools.
+
 ## Authentication
 
 ```ts
@@ -22,13 +45,13 @@ const response = await api.request("listTailnetDevices", {}, {
 console.log(response.status, response.data.devices?.length);
 ```
 
-The default tailnet `-` selects the credential's tailnet. An operation can supply its own `tailnet`. The client accepts a bearer token string, a token provider called once per request, or OAuth client credentials with optional scopes. Concurrent callers share an OAuth exchange and can cancel independently. Supply an API root ending in `/api/v2` as `baseURL` for a compatible service.
+The default tailnet `-` selects the credential's tailnet. An operation can supply its own `tailnet`. The client accepts a bearer token string, a token provider called once per request, or OAuth client credentials with optional scopes. The client copies its configuration at construction. Use a token provider for rotating credentials. Concurrent callers share an OAuth exchange and can cancel independently. Supply an API root ending in `/api/v2` as `baseURL` for a compatible service.
 
 The CLI reads `TS_API_TOKEN` or `TS_CLIENT_ID` and `TS_CLIENT_SECRET`. Use `TS_TAILNET` to choose the default tailnet. Pass operation arguments as JSON on stdin or with `--input FILE`.
 
 ```sh
 printf '%s' '{"fields":"all","filters":{"isEphemeral":true}}' |
-  tailscale api listTailnetDevices --input -
+  npm exec --offline -- tailscale-ts api listTailnetDevices --input -
 ```
 
 ## Policy edits
@@ -50,7 +73,7 @@ if (current.etag && next !== current.data) {
 
 Named methods and `call(name, input)` return decoded data. `request(name, input)` also includes status, headers and ETag. The client generates static types from the snapshot and parses JSON at runtime. Validate application-specific invariants at the point of use.
 
-GET requests retry HTTP 429, 502, 503 and 504 up to twice by default. `Retry-After` takes precedence over exponential backoff within the overall deadline. Writes run once. `TailscaleError` includes `status`, `operation`, `details` and an optional `retryAfterMs`. Treat error details and API responses containing credentials as sensitive.
+GET requests retry HTTP 429, 502, 503 and 504 up to twice by default. `Retry-After` takes precedence over exponential backoff within the overall deadline. Writes run once. `TailscaleError` includes `status`, `operation`, `details` and an optional `retryAfterMs`. OAuth response errors use the operation `oauth`. A fresh exchange runs on the next request after a malformed token response. Treat error details and API responses containing credentials as sensitive.
 
 `timeoutMs` covers token acquisition, retries and reading the response body. A timeout rejects the request with `TimeoutError`. Aborting a request stops the caller from waiting. A custom `fetch` must honor the supplied signal to stop its underlying work. A write that already reached the server may still take effect.
 

@@ -1,12 +1,12 @@
 # Tailscale TypeScript — Tailnet automation and local networks
 
-Automate a Tailscale network, connect to a local daemon, or run a private three-node mesh from TypeScript. Start a test network on your laptop or use the typed client to manage a hosted tailnet.
+Automate a Tailscale network, connect to a local daemon, or run a private development mesh from TypeScript. Start a test network on your laptop or use the typed client to manage a hosted tailnet.
 
-[Quick start](#run-the-demo) · [Features](https://github.com/Lakehouse-Typescript/tailscale-typescript/blob/main/FEATURES.md) · [Local network](docs/local.md) · [API](docs/api.md) · [CLI](#command-line)
+[Quick start](#run-the-demo) · [Local mesh](#start-a-mesh-in-your-application) · [Hosted API](#use-the-hosted-api) · [Benchmarks](#measure-performance) · [Features](https://github.com/Lakehouse-Typescript/tailscale-typescript/blob/main/FEATURES.md) · [Local network](docs/local.md) · [API](docs/api.md) · [CLI](#command-line)
 
 | Entry point | What it does |
 | --- | --- |
-| `tailscale-typescript` | Typed fetch client for all 93 operations in the bundled [Tailscale API](https://tailscale.com/api) snapshot |
+| `tailscale-typescript` | Typed fetch client with request validation for all 93 operations in the bundled [Tailscale API](https://tailscale.com/api) snapshot |
 | `tailscale-typescript/local` | Unix-socket client, event stream, TCP dialer and userspace daemon manager |
 | `tailscale-typescript/control` | In-memory, single-host coordination server with MagicDNS, port grants, a DERP relay and STUN |
 | `tailscale` | Command line for local networks, daemon status and management API calls |
@@ -62,6 +62,12 @@ See [Local networking](docs/local.md) for TCP services, enrollment, grants, and 
 
 ## Use the hosted API
 
+Install the package in a Node.js 22.15 or later project.
+
+```sh
+npm install tailscale-typescript
+```
+
 The SDK uses standard fetch and runs independently of the local networking components. Supply a scoped API token or [OAuth client credentials](https://tailscale.com/docs/features/oauth-clients) from a trusted server environment.
 
 ```ts
@@ -79,11 +85,22 @@ See [Management API](docs/api.md) for cancellation, policy edits, pagination and
 
 ## Command line
 
-The installed command is `tailscale`. Its aliases are `tailscale-ts` and `tailscale-typescript`.
+The installed command is `tailscale`. Its aliases are `tailscale-ts` and `tailscale-typescript`. Use `tailscale-ts` alongside the official CLI.
+
+After a local package install, use `npm exec` to run the project's CLI. Check an API request offline with `--dry-run`. The preview shows the method and route template. It works before you set up credentials.
+
+```sh
+npm exec --offline -- tailscale-ts operations setDeviceName
+printf '%s' '{"deviceId":"n1","body":{"name":"web"}}' |
+  npm exec --offline -- tailscale-ts api setDeviceName --input - --dry-run
+```
+
+From a built checkout, run the CLI directly.
 
 ```sh
 node dist/cli.js operations
 node dist/cli.js operations getDevice
+node dist/cli.js api listTailnetDevices --dry-run
 node dist/cli.js api listTailnetDevices
 node dist/cli.js mesh app db
 ```
@@ -101,14 +118,14 @@ and the exact status.
 
 | Command | Checks |
 | --- | --- |
-| `npm run check` | Type contracts, build, SDK routing, OAuth, local HTTP and Unix socket tests |
+| `npm run check` | Type contracts, build, SDK routing, request validation, CLI previews, OAuth, local HTTP and Unix socket tests |
 | `npm run test:interop` | Three live daemons, dual-stack TCP, live grant updates, key lifecycle and CLI demo |
 | `npm run bench` | Local SDK, CLI, daemon, mesh startup and grant timing |
 | `npm run format:check` | TypeScript, scripts and test formatting |
 | `npm run generate` | Rebuild the SDK contract from the checked-in snapshot |
 | `npm pack` | Build a distributable npm archive |
 
-The interoperability suite runs locally with one daemon binary per run. Tested combinations include Node.js 22.15.0 with Tailscale 1.90.9 and Node.js 24.16.0 with Tailscale 1.106.6 on Linux x86-64.
+The interoperability suite runs locally with one daemon binary per run. Tested combinations include Node.js 22.15.0 with Tailscale 1.90.9 and 1.106.6, and Node.js 24.16.0 with Tailscale 1.106.6 on Linux x86-64.
 
 ### Check a policy edit
 

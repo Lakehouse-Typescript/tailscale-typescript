@@ -24,6 +24,7 @@ Local development mesh            --binary PATH or TAILSCALED
 Management API                    TS_API_TOKEN or TS_CLIENT_ID and TS_CLIENT_SECRET
   operations [NAME]              List methods or describe parameters
   api NAME [--input FILE|-]      Pass a JSON parameter object, use - for stdin
+           [--dry-run]           Check inputs offline and print the route template
                                  Set TS_TAILNET for the default tailnet
 
 Options:
@@ -38,17 +39,30 @@ function operation(operations: readonly Operation[], name?: string) {
     throw new Error(`Choose a name from ${cliName} operations`);
   return name as Operation;
 }
-async function input(file?: string) {
-  if (!file) return {};
+async function input(file: string | undefined, signal: AbortSignal) {
+  if (file === undefined) return {};
+  signal.throwIfAborted();
   let text = "";
   if (file === "-") {
+    const cancel = () => process.stdin.destroy();
+    signal.addEventListener("abort", cancel, { once: true });
     process.stdin.setEncoding("utf8");
-    for await (const chunk of process.stdin) text += chunk;
+    try {
+      for await (const chunk of process.stdin) text += chunk;
+    } finally {
+      signal.removeEventListener("abort", cancel);
+    }
   } else {
     const { readFile } = await import("node:fs/promises");
-    text = await readFile(file, "utf8");
+    text = await readFile(file, { encoding: "utf8", signal });
   }
-  const params = JSON.parse(text);
+  signal.throwIfAborted();
+  let params: unknown;
+  try {
+    params = JSON.parse(text);
+  } catch {
+    throw new TypeError("Expected valid JSON in --input");
+  }
   if (!params || Array.isArray(params) || typeof params !== "object")
     throw new TypeError("Expected a JSON object");
   return params as Inputs[Operation];
@@ -59,13 +73,13 @@ async function mesh(
   binary: string | undefined,
   signal: AbortSignal,
 ) {
+  if (!names.length || new Set(names).size !== names.length)
+    throw new Error("Supply unique hostnames");
   const { startControlServer } = await import("./control/index.js");
   const server = await startControlServer({
     grants: demo ? [{ from: "alice", to: "bob", ports: [8443] }] : undefined,
   });
   try {
-    if (!names.length || new Set(names).size !== names.length)
-      throw new Error("Supply unique hostnames");
     const nodes = await Promise.all(
       names.map((name) => server.addNode(name, { binary, signal })),
     );
@@ -136,6 +150,16 @@ async function mesh(
 }
 
 async function main() {
+  const stop = new AbortController();
+  const { signal } = stop;
+  process.stdout.on("error", (error: NodeJS.ErrnoException) => {
+    // A consumer such as `head` can finish before a watch does.
+    if (error.code !== "EPIPE") {
+      console.error(error.message);
+      process.exitCode = 1;
+    }
+    stop.abort();
+  });
   if (process.argv.length === 3 && process.argv[2] === "--version") {
     const { version } = createRequire(import.meta.url)("../package.json") as {
       version: string;
@@ -151,6 +175,7 @@ async function main() {
     options: {
       socket: { type: "string" },
       input: { type: "string" },
+      "dry-run": { type: "boolean" },
       binary: { type: "string" },
       help: { type: "boolean", short: "h" },
     },
@@ -159,9 +184,19 @@ async function main() {
     console.log(help);
     return;
   }
+  for (const flag of ["input", "dry-run", "binary", "socket"] as const) {
+    if (values[flag] === undefined) continue;
+    const allowed =
+      flag === "socket"
+        ? ["status", "ip", "watch", "metrics", "whois", "ping", "up", "down"]
+        : flag === "binary"
+          ? ["mesh", "demo"]
+          : ["api"];
+    if (!allowed.includes(command))
+      throw new Error(`--${flag} applies to ${allowed.join(", ")}`);
+    if (values[flag] === "") throw new Error(`Supply a path for --${flag}`);
+  }
   const env = process.env;
-  const stop = new AbortController();
-  const { signal } = stop;
   process.once("SIGINT", () => stop.abort());
   process.once("SIGTERM", () => stop.abort());
   const arg = args[0];
@@ -180,6 +215,21 @@ async function main() {
         if (command === "operations")
           return print(arg ? describe(operation(operations, arg)) : operations);
         const id = operation(operations, arg);
+        if (values["dry-run"]) {
+          const { prepare } = await import("./request.js");
+          const { route } = prepare(
+            id,
+            await input(values.input, signal),
+            env.TS_TAILNET ?? "-",
+            false,
+          );
+          return print({
+            dryRun: true,
+            operation: id,
+            method: route.method,
+            path: route.path,
+          });
+        }
         const auth = env.TS_API_TOKEN
           ? { token: env.TS_API_TOKEN }
           : env.TS_CLIENT_ID && env.TS_CLIENT_SECRET
@@ -196,7 +246,7 @@ async function main() {
           tailnet: env.TS_TAILNET,
         });
         return print(
-          await client.call(id, await input(values.input), { signal }),
+          await client.call(id, await input(values.input, signal), { signal }),
         );
       }
       case "mesh":
@@ -221,8 +271,10 @@ async function main() {
           console.log(ip);
         return;
       case "watch":
-        for await (const event of local.watch({ signal }))
-          console.log(JSON.stringify(event));
+        for await (const event of local.watch({ signal })) {
+          if (!process.stdout.write(JSON.stringify(event) + "\n"))
+            await once(process.stdout, "drain", { signal });
+        }
         return;
       case "metrics":
         process.stdout.write(await local.metrics(signal));

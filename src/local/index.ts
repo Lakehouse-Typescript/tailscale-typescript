@@ -5,6 +5,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { checkTimeout } from "../deadline.js";
+import { serviceURL } from "../service-url.js";
 import { LocalClient } from "./client.js";
 export * from "./client.js";
 
@@ -19,53 +21,57 @@ export interface NodeOptions {
 }
 
 export async function startNode(options: NodeOptions) {
-  const url = new URL(options.controlURL);
+  const controlURL = serviceURL(options.controlURL, "control");
   if (
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash ||
-    (url.protocol !== "https:" &&
-      !(
-        url.protocol === "http:" &&
-        ["127.0.0.1", "[::1]", "localhost"].includes(url.hostname)
-      ))
+    typeof options.authKey !== "string" ||
+    !options.authKey.trim() ||
+    typeof options.hostname !== "string" ||
+    !options.hostname.trim()
   )
-    throw new TypeError("Use HTTPS or a loopback control URL");
-  if (!options.authKey || !options.hostname)
     throw new TypeError("An auth key and hostname are required");
-  const deadline = AbortSignal.timeout(options.timeoutMs ?? 20000);
+  const deadline = AbortSignal.timeout(
+    checkTimeout(options.timeoutMs ?? 20000),
+  );
   const signal = options.signal
     ? AbortSignal.any([options.signal, deadline])
     : deadline;
   signal.throwIfAborted();
   if (
     options.binary !== undefined &&
-    (!options.binary || options.binary.includes("\0"))
+    (typeof options.binary !== "string" ||
+      !options.binary ||
+      options.binary.includes("\0"))
   )
     throw new TypeError("Expected a binary path");
   const dir = await mkdtemp(join(tmpdir(), "tailscale-ts-"));
   const client = new LocalClient({ socketPath: join(dir, "daemon.sock") });
-  const child = spawn(
-    options.binary ?? "tailscaled",
-    [
-      "--tun=userspace-networking",
-      "--state=mem:",
-      "--statedir=" + dir,
-      "--socket=" + client.socketPath,
-      "--port=0",
-      "--no-logs-no-support",
-    ],
-    {
-      stdio: ["ignore", "ignore", "pipe"],
-      env: {
-        PATH: process.env.PATH,
-        HOME: dir,
-        TS_NO_LOGS_NO_SUPPORT: "true",
-        TS_DEBUG_DISABLE_PORTMAPPER: "true",
+  let child;
+  try {
+    signal.throwIfAborted();
+    child = spawn(
+      options.binary ?? "tailscaled",
+      [
+        "--tun=userspace-networking",
+        "--state=mem:",
+        "--statedir=" + dir,
+        "--socket=" + client.socketPath,
+        "--port=0",
+        "--no-logs-no-support",
+      ],
+      {
+        stdio: ["ignore", "ignore", "pipe"],
+        env: {
+          PATH: process.env.PATH,
+          HOME: dir,
+          TS_NO_LOGS_NO_SUPPORT: "true",
+          TS_DEBUG_DISABLE_PORTMAPPER: "true",
+        },
       },
-    },
-  );
+    );
+  } catch (error) {
+    await rm(dir, { recursive: true, force: true });
+    throw error;
+  }
   if (options.onLog) {
     createInterface({ input: child.stderr, crlfDelay: Infinity }).on(
       "line",
@@ -124,7 +130,7 @@ export async function startNode(options: NodeOptions) {
       await client.start({
         authKey: options.authKey,
         prefs: {
-          ControlURL: url.href.replace(/\/$/, ""),
+          ControlURL: controlURL,
           Hostname: options.hostname,
           WantRunning: true,
           CorpDNS: false,

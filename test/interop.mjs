@@ -8,7 +8,7 @@ import { promisify } from "node:util";
 import { existsSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { startControlServer } from "../dist/control/index.js";
-import { startNode } from "../dist/local/index.js";
+import { LocalClient, startNode } from "../dist/local/index.js";
 
 const binary = process.env.TAILSCALED ?? "tailscaled";
 async function eventually(fn) {
@@ -214,6 +214,39 @@ test(
     } finally {
       await byApi.close();
     }
+  },
+);
+test(
+  "aborting a registered join releases the hostname for an immediate retry",
+  { timeout: 15000 },
+  async (t) => {
+    const mesh = await startControlServer();
+    t.after(() => mesh.close());
+    const controller = new AbortController();
+    const reason = new Error("cancel startup");
+    // Cancel during the final readiness check, after the server accepted the key.
+    const status = LocalClient.prototype.status;
+    const check = t.mock.method(
+      LocalClient.prototype,
+      "status",
+      function (options) {
+        assert.equal(mesh.devices()[0]?.name, "worker");
+        controller.abort(reason);
+        return status.call(this, options);
+      },
+    );
+    await assert.rejects(
+      mesh.addNode("worker", { binary, signal: controller.signal }),
+      (error) => error === reason,
+    );
+    check.mock.restore();
+    assert.deepEqual(mesh.devices(), []);
+    assert.deepEqual(
+      (await mesh.managementClient().listTailnetKeys({ all: true })).keys,
+      [],
+    );
+    const node = await mesh.addNode("worker", { binary });
+    assert.deepEqual(mesh.devices()[0]?.addresses, node.addresses);
   },
 );
 test("installed-style CLI demo", { timeout: 20000 }, async () => {
