@@ -109,6 +109,17 @@ Import `TailscaleError` and `isTailscaleError` from
 
 The interoperability suite runs locally with one daemon binary per run. Tested combinations include Node.js 22.15.0 with Tailscale 1.90.9 and Node.js 24.16.0 with Tailscale 1.106.6 on Linux x86-64.
 
+### Check a policy edit
+
+Read the policy and carry its ETag into the update. The client fixtures
+verify the supplied ETag and preserved comments, then exercise concurrent
+token refresh over local HTTP.
+
+```sh
+npm run build
+node --test test/client.test.mjs
+```
+
 ## Measure performance
 
 Run `npm run bench` with the demo prerequisites. It starts eight ephemeral nodes and prints JSON. Use `MESH_SIZE=16 npm run bench` to measure a larger mesh. To compare builds, run `npm run bench -- /path/to/other/dist` with the same Node.js version, daemon binary and node count. Alternate builds and compare the median of several runs.
