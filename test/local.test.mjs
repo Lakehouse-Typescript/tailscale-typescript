@@ -70,6 +70,28 @@ test("watch handles fragmented UTF-8 and releases the socket on break", async (t
   assert.deepEqual(events, [{ SessionID: "ä" }, { State: 6 }]);
   await closed;
 });
+test("watch stops delivering buffered events on abort", async (t) => {
+  const { client } = await fixture(t, (_, res) => {
+    res.end('{"State":1}\n{"State":2}\n');
+  });
+  const controller = new AbortController();
+  const events = client.watch({ signal: controller.signal });
+  assert.deepEqual((await events.next()).value, { State: 1 });
+  controller.abort();
+  await assert.rejects(events.next(), { name: "AbortError" });
+});
+test("watch preserves split records, blank lines and a final line without LF", async (t) => {
+  const { client } = await fixture(t, (_, res) => {
+    res.write('  \r\n{"State":1}\r\n{"SessionID":"');
+    res.write("雪".repeat(65536));
+    res.end('"}\n\n{"State":6}');
+  });
+  assert.deepEqual(await Array.fromAsync(client.watch()), [
+    { State: 1 },
+    { SessionID: "雪".repeat(65536) },
+    { State: 6 },
+  ]);
+});
 test("dial retains bytes that arrived with the HTTP upgrade", async (t) => {
   const { client, server } = await fixture(t);
   server.on("upgrade", (req, socket) => {
@@ -145,7 +167,7 @@ test("startup rejects missing executables and responds to cancellation", async (
   t.after(() => control.close());
   await assert.rejects(
     control.addNode("test", { binary: "/missing/tailscaled" }),
-    (e) => e.code === "ENOENT",
+    (e) => e.code === "ENOENT" && e.path === "/missing/tailscaled",
   );
   await assert.rejects(
     control.addNode("test", { signal: AbortSignal.abort() }),

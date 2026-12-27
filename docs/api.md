@@ -22,7 +22,7 @@ const response = await api.request("listTailnetDevices", {}, {
 console.log(response.status, response.data.devices?.length);
 ```
 
-The default tailnet `-` selects the credential's tailnet. An operation can supply its own `tailnet`. The client supports a bearer token string, an asynchronous token provider, or OAuth client credentials with optional scopes. Concurrent callers share token acquisition. Each can cancel independently. Supply an API root ending in `/api/v2` as `baseURL` for a compatible service.
+The default tailnet `-` selects the credential's tailnet. An operation can supply its own `tailnet`. The client accepts a bearer token string, a token provider called once per request, or OAuth client credentials with optional scopes. Concurrent callers share an OAuth exchange and can cancel independently. Supply an API root ending in `/api/v2` as `baseURL` for a compatible service.
 
 The CLI reads `TS_API_TOKEN` or `TS_CLIENT_ID` and `TS_CLIENT_SECRET`. Use `TS_TAILNET` to choose the default tailnet. Pass operation arguments as JSON on stdin or with `--input FILE`.
 
@@ -52,13 +52,15 @@ Named methods and `call(name, input)` return decoded data. `request(name, input)
 
 GET requests retry HTTP 429, 502, 503 and 504 up to twice by default. `Retry-After` takes precedence over exponential backoff within the overall deadline. Writes run once. `TailscaleError` includes `status`, `operation`, `details` and an optional `retryAfterMs`. Treat error details and API responses containing credentials as sensitive.
 
+`timeoutMs` covers token acquisition, retries and reading the response body. A timeout rejects the request with `TimeoutError`. Aborting a request stops the caller from waiting. A custom `fetch` must honor the supplied signal to stop its underlying work. A write that already reached the server may still take effect.
+
 ```ts
 for await (const tailnet of api.organizationTailnets({ organization: "-", limit: 25 })) {
   console.log(tailnet.displayName);
 }
 ```
 
-The iterator follows the server's next-page cursor and detects repeated cursors.
+The iterator follows the server's next-page cursor and detects repeated cursors. Pass `{ signal }` as the second argument to stop iteration even within a page.
 
 ## Refresh the contract
 

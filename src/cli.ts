@@ -137,7 +137,9 @@ async function mesh(
 
 async function main() {
   if (process.argv.length === 3 && process.argv[2] === "--version") {
-    const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
+    const { version } = createRequire(import.meta.url)("../package.json") as {
+      version: string;
+    };
     console.log(version);
     return;
   }
@@ -248,8 +250,14 @@ async function main() {
   }
 }
 main().catch((error) => {
-  if (error instanceof Error && "code" in error && error.code === "ERR_PARSE_ARGS_UNKNOWN_OPTION") {
-    const message = error.message.split(". To specify a positional argument")[0];
+  if (
+    error instanceof Error &&
+    "code" in error &&
+    error.code === "ERR_PARSE_ARGS_UNKNOWN_OPTION"
+  ) {
+    const message = error.message.split(
+      ". To specify a positional argument",
+    )[0];
     console.error(`${cliName}: ${message}\nRun ${cliName} --help for usage.`);
   } else {
     console.error(error.message);

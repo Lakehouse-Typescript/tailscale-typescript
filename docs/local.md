@@ -12,7 +12,9 @@ const { BackendState, TailscaleIPs } = await local.status({ peers: false });
 console.log(BackendState, TailscaleIPs);
 ```
 
-`prefs()` reads preferences. `editPrefs({ ShieldsUp: true })` sets the corresponding mask for each supplied field, including explicit false values. `up()` and `down()` toggle an existing login. `start({ prefs })` passes a complete replacement preference block to the daemon, so use `editPrefs` for incremental changes. `watch({ signal })` yields daemon notifications until the caller breaks the loop or aborts. `whoIs` takes an IP or socket address. `ping` takes an IP and a protocol such as `disco` or `TSMP`.
+`prefs()` reads preferences. `editPrefs({ ShieldsUp: true })` sets the corresponding mask for each supplied field, including explicit false values. `up()` and `down()` toggle an existing login. `start({ prefs })` passes a complete replacement preference block to the daemon, so use `editPrefs` for incremental changes. `whoIs` takes an IP or socket address. `ping` takes an IP and a protocol such as `disco` or `TSMP`.
+
+`watch({ signal })` yields daemon notifications until the caller breaks the loop or aborts. Aborting also stops delivery of buffered notifications. Each notification can contain up to 32 MiB of UTF-8 data, excluding the trailing newline. Larger notifications raise a `RangeError`.
 
 ## Publish a TCP service
 

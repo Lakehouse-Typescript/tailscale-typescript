@@ -161,23 +161,25 @@ function retryDelay(response: Response) {
     : Date.parse(value) - Date.now();
   return Number.isFinite(ms) ? Math.max(ms, 0) : undefined;
 }
-async function apiError(id: Operation | "oauth", res: Response) {
-  const text = await res.text();
+function apiError(id: Operation | "oauth", res: Response, text: string) {
   let details: unknown = text;
   try {
     details = JSON.parse(text);
   } catch {}
   return new TailscaleError(id, res.status, details, retryDelay(res));
 }
-function abortable<T>(task: Promise<T>, signal: AbortSignal) {
+async function abortable<T>(signal: AbortSignal, run: () => Promise<T>) {
   signal.throwIfAborted();
-  return new Promise<T>((resolve, reject) => {
-    const stop = () => reject(signal.reason);
-    signal.addEventListener("abort", stop, { once: true });
-    task
-      .then(resolve, reject)
-      .finally(() => signal.removeEventListener("abort", stop));
-  });
+  const { promise, resolve, reject } = Promise.withResolvers<T>();
+  const stop = () => reject(signal.reason);
+  signal.addEventListener("abort", stop, { once: true });
+  try {
+    // Observe late failures even when the provider or transport ignores abort.
+    run().then(resolve, reject);
+    return await promise;
+  } finally {
+    signal.removeEventListener("abort", stop);
+  }
 }
 function pause(ms: number, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
@@ -206,7 +208,11 @@ export class TailscaleClient {
   #timeout: number;
   #retries: number;
   #cached?: { value: string; until: number };
-  #refresh?: Promise<string>;
+  #refresh?: {
+    promise: Promise<string>;
+    controller: AbortController;
+    waiters: number;
+  };
   constructor(options: ClientOptions) {
     if (!options || Boolean(options.token) === Boolean(options.oauth))
       throw new TypeError("Supply one token or OAuth client");
@@ -238,7 +244,22 @@ export class TailscaleClient {
     )
       throw new RangeError("Expected 0 to 10 retries");
   }
-  async #exchange(credentials: OAuthCredentials) {
+  async #send(path: string, init: RequestInit, signal: AbortSignal) {
+    const res = await this.#fetch(this.#base + path, {
+      ...init,
+      signal,
+      redirect: "error",
+      credentials: "omit",
+    });
+    if (signal.aborted) {
+      void res.body?.cancel().catch(() => {});
+      signal.throwIfAborted();
+    }
+    const text = await res.text();
+    signal.throwIfAborted();
+    return { res, text };
+  }
+  async #exchange(credentials: OAuthCredentials, cancelled: AbortSignal) {
     const body = new URLSearchParams({
       client_id: credentials.clientId,
       client_secret: credentials.clientSecret,
@@ -246,15 +267,16 @@ export class TailscaleClient {
     });
     if (credentials.scopes?.length)
       body.set("scope", credentials.scopes.join(" "));
-    const res = await this.#fetch(this.#base + "/oauth/token", {
-      method: "POST",
-      body,
-      signal: AbortSignal.timeout(this.#timeout),
-      redirect: "error",
-      credentials: "omit",
-    });
-    if (!res.ok) throw await apiError("oauth", res);
-    const { access_token: value, expires_in: ttl } = (await res.json()) as {
+    const signal = AbortSignal.any([
+      cancelled,
+      AbortSignal.timeout(this.#timeout),
+    ]);
+    const { res, text } = await abortable(signal, () =>
+      this.#send("/oauth/token", { method: "POST", body }, signal),
+    );
+    signal.throwIfAborted();
+    if (!res.ok) throw apiError("oauth", res, text);
+    const { access_token: value, expires_in: ttl } = JSON.parse(text) as {
       access_token: string;
       expires_in: number;
     };
@@ -267,14 +289,36 @@ export class TailscaleClient {
       };
     return value;
   }
-  #token() {
+  #token(signal: AbortSignal) {
     const { token, oauth } = this.#options;
     if (!oauth) return typeof token === "function" ? token() : token;
     if (this.#cached && Date.now() < this.#cached.until)
       return this.#cached.value;
-    return (this.#refresh ??= this.#exchange(oauth).finally(() => {
-      this.#refresh = undefined;
-    }));
+    if (!this.#refresh) {
+      const controller = new AbortController();
+      this.#refresh = {
+        controller,
+        promise: this.#exchange(oauth, controller.signal),
+        waiters: 0,
+      };
+    }
+    const refresh = this.#refresh;
+    refresh.waiters++;
+    // Drop the last waiter synchronously so a retry in the same turn starts
+    // a fresh exchange. A single cancellation leaves other callers connected.
+    const leave = () => {
+      if (--refresh.waiters === 0) {
+        this.#refresh = undefined;
+        if (signal.aborted) refresh.controller.abort(signal.reason);
+      }
+    };
+    if (signal.aborted) leave();
+    else signal.addEventListener("abort", leave, { once: true });
+    return refresh.promise.finally(() => {
+      if (signal.aborted) return;
+      signal.removeEventListener("abort", leave);
+      leave();
+    });
   }
   async #run<T>(
     id: Operation,
@@ -282,37 +326,52 @@ export class TailscaleClient {
     options: RequestOptions,
     raw = false,
   ): Promise<ApiResponse<T>> {
+    // Keep standalone Node processes alive while waiting on a provider or fetch.
+    const deadline = new AbortController();
+    const signal = options.signal
+      ? AbortSignal.any([options.signal, deadline.signal])
+      : deadline.signal;
+    const timer = setTimeout(
+      () =>
+        deadline.abort(new DOMException("Request timed out", "TimeoutError")),
+      this.#timeout,
+    );
+    try {
+      return await abortable(signal, () =>
+        this.#execute<T>(id, input, signal, raw),
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  async #execute<T>(
+    id: Operation,
+    input: object,
+    signal: AbortSignal,
+    raw: boolean,
+  ): Promise<ApiResponse<T>> {
     const { path, headers, body, route } = prepare(
       id,
       input as Record<string, unknown>,
       this.#options.tailnet ?? "-",
       raw,
     );
-    const timeout = AbortSignal.timeout(this.#timeout);
-    const signal = options.signal
-      ? AbortSignal.any([options.signal, timeout])
-      : timeout;
     signal.throwIfAborted();
-    const credentials = this.#token();
+    const credentials = this.#token(signal);
     const token =
-      typeof credentials === "string"
-        ? credentials
-        : await abortable(credentials, signal);
+      typeof credentials === "string" ? credentials : await credentials;
     if (!token?.trim() || /\s/.test(token))
       throw new TypeError("Invalid bearer token");
     headers.set("Authorization", "Bearer " + token);
     for (let attempt = 0; ; attempt++) {
       signal.throwIfAborted();
-      const res = await this.#fetch(this.#base + path, {
-        method: route.method,
-        headers,
-        body,
+      const { res, text } = await this.#send(
+        path,
+        { method: route.method, headers, body },
         signal,
-        redirect: "error",
-        credentials: "omit",
-      });
+      );
       if (!res.ok) {
-        const error = await apiError(id, res);
+        const error = apiError(id, res, text);
         if (res.status === 401 && this.#cached?.value === token)
           this.#cached = undefined;
         if (
@@ -326,7 +385,6 @@ export class TailscaleClient {
         await pause(ms, signal);
         continue;
       }
-      const text = await res.text();
       let data: unknown;
       if (route.response) {
         if (raw) data = text;
@@ -381,7 +439,10 @@ export class TailscaleClient {
         { ...input, cursor },
         options,
       );
-      yield* page.tailnets ?? [];
+      for (const tailnet of page.tailnets ?? []) {
+        options.signal?.throwIfAborted();
+        yield tailnet;
+      }
       cursor = page.cursor;
     } while (cursor);
   }

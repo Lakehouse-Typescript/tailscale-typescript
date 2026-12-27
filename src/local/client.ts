@@ -111,11 +111,12 @@ export class LocalError extends Error {
     this.status = status;
   }
 }
+const maxResponseBytes = 32 * 1024 * 1024;
 async function collect(res: IncomingMessage) {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of res) {
-    if ((size += chunk.length) > 32 * 1024 * 1024)
+    if ((size += chunk.length) > maxResponseBytes)
       throw new RangeError("Local API response exceeds 32 MiB");
     chunks.push(chunk);
   }
@@ -327,20 +328,38 @@ export class LocalClient {
       true,
     );
     try {
-      res.setEncoding("utf8");
-      let pending = "";
+      // LF cannot occur inside a UTF-8 sequence. Scan only new bytes and
+      // decode a fragmented notification once, after its last byte arrives.
+      const parts: Buffer[] = [];
+      let size = 0;
       for await (const chunk of res) {
-        pending += chunk;
-        let end: number;
-        while ((end = pending.indexOf("\n")) !== -1) {
-          const line = pending.slice(0, end);
-          pending = pending.slice(end + 1);
+        let start = 0;
+        while (start < chunk.length) {
+          options.signal?.throwIfAborted();
+          const end = chunk.indexOf(0x0a, start);
+          size += (end < 0 ? chunk.length : end) - start;
+          if (size > maxResponseBytes)
+            throw new RangeError("Oversized notification");
+          if (end < 0) {
+            parts.push(chunk.subarray(start));
+            break;
+          }
+          let line: string;
+          if (parts.length) {
+            parts.push(chunk.subarray(start, end));
+            line = Buffer.concat(parts, size).toString();
+            parts.length = 0;
+          } else line = chunk.toString("utf8", start, end);
+          size = 0;
+          start = end + 1;
           if (line.trim()) yield JSON.parse(line);
         }
-        if (pending.length > 32 * 1024 * 1024)
-          throw new RangeError("Oversized notification");
       }
-      if (pending.trim()) yield JSON.parse(pending);
+      options.signal?.throwIfAborted();
+      if (size) {
+        const line = Buffer.concat(parts, size).toString();
+        if (line.trim()) yield JSON.parse(line);
+      }
     } finally {
       res.destroy();
     }

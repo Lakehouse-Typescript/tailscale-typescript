@@ -1,5 +1,6 @@
 import { createInterface } from "node:readline";
 import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -94,6 +95,8 @@ export async function startNode(options: NodeOptions) {
     })());
   void exited.then(close).catch(() => {});
   try {
+    // Report launch failures before a socket probe can mask them.
+    await once(child, "spawn");
     // Use the first subscription as the readiness probe as well as the
     // enrollment event source. A missing socket closes that iterator.
     let events;

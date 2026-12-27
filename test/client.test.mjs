@@ -189,6 +189,85 @@ test("cancellation is isolated across shared OAuth lookups", async () => {
   assert.deepEqual(await second, { devices: [] });
   assert.equal(exchanges, 1);
 });
+test("an immediate retry starts a new OAuth exchange after abort or timeout", async () => {
+  let exchanges = 0;
+  const controller = new AbortController();
+  const api = new TailscaleClient({
+    oauth: { clientId: "id", clientSecret: "test" },
+    timeoutMs: 30,
+    fetch: async (url) => {
+      if (!url.endsWith("/oauth/token")) return Response.json({ devices: [] });
+      if (++exchanges <= 2) return new Promise(() => {});
+      return Response.json({ access_token: "next", expires_in: 100 });
+    },
+  });
+  const first = api.listTailnetDevices({}, { signal: controller.signal });
+  controller.abort();
+  const retry = api.listTailnetDevices();
+  assert.equal(exchanges, 2);
+  await assert.rejects(first, { name: "AbortError" });
+  await assert.rejects(retry, { name: "TimeoutError" });
+  assert.deepEqual(await api.listTailnetDevices(), { devices: [] });
+  assert.equal(exchanges, 3);
+});
+test("cancellation wins even if a custom fetch ignores the signal", async () => {
+  const controller = new AbortController();
+  const pending = Promise.withResolvers();
+  const api = fake(() => pending.promise);
+  const request = api.listTailnetDevices({}, { signal: controller.signal });
+  const reason = new Error("stop waiting");
+  controller.abort(reason);
+  pending.resolve(Response.json({ devices: [] }));
+  await assert.rejects(request, (error) => error === reason);
+});
+test("a deadline covers stalled success and error bodies without retrying", async () => {
+  for (const status of [200, 503]) {
+    let calls = 0;
+    const api = fake(
+      async () => {
+        calls++;
+        return new Response(new ReadableStream(), { status });
+      },
+      { timeoutMs: 20 },
+    );
+    await assert.rejects(api.listTailnetDevices(), { name: "TimeoutError" });
+    assert.equal(calls, 1);
+  }
+});
+test("a late token cannot dispatch a cancelled write", async () => {
+  const pending = Promise.withResolvers();
+  const controller = new AbortController();
+  let calls = 0;
+  const api = fake(
+    async () => {
+      calls++;
+      return new Response(null, { status: 204 });
+    },
+    { token: () => pending.promise },
+  );
+  const request = api.deleteDevice(
+    { deviceId: "test" },
+    { signal: controller.signal },
+  );
+  controller.abort();
+  await assert.rejects(request, { name: "AbortError" });
+  pending.resolve("late");
+  await pending.promise;
+  assert.equal(calls, 0);
+});
+test("cancelling pagination stops delivery inside the current page", async () => {
+  const controller = new AbortController();
+  const api = fake(async () =>
+    Response.json({ tailnets: [{ id: "one" }, { id: "two" }] }),
+  );
+  const items = api.organizationTailnets(
+    { organization: "-" },
+    { signal: controller.signal },
+  );
+  assert.equal((await items.next()).value.id, "one");
+  controller.abort();
+  await assert.rejects(items.next(), { name: "AbortError" });
+});
 test("pagination stops on completion and detects repeated cursors", async () => {
   const api = fake(async (url) =>
     Response.json({
