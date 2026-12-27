@@ -15,9 +15,13 @@ The implementation uses TypeScript for coordination and relaying. The official `
 
 ## Run the demo
 
-Use Linux, Node.js 22.15 or later, OpenSSL 3 and a [Tailscale daemon binary](https://pkgs.tailscale.com/stable/). Set `TAILSCALED` to its absolute path or put `tailscaled` on `PATH`. Run these commands in the checkout.
+Use Linux, Node.js 22.15 or later, OpenSSL 3 and a
+[Tailscale daemon binary](https://pkgs.tailscale.com/stable/).
+Set `TAILSCALED` to its absolute path or put `tailscaled` on `PATH`.
+In the checkout, check the daemon version before launching the two nodes.
 
 ```sh
+"${TAILSCALED:-tailscaled}" --version
 npm ci
 npm run demo
 ```
@@ -26,7 +30,10 @@ The demo enrolls Alice and Bob, permits Alice to reach Bob on port 8443, and sen
 
 ## Start a mesh in your application
 
-Build the package with `npm run build`. Run the example as an ES module from the checkout or an application that has installed the package.
+After building with `npm run build`, save the example as `mesh.mjs` in the
+checkout and run `node mesh.mjs`. Keep the same `TAILSCALED` setting as in
+the demo. The first line shows the database node’s DNS name and addresses.
+The management API filters the device list to that node.
 
 ```js
 import { startControlServer } from "tailscale-typescript/control";
