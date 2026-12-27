@@ -45,7 +45,7 @@ try {
   const [app, db] = await Promise.all(
     ["app", "db"].map(name => mesh.addNode(name, { binary: process.env.TAILSCALED })),
   );
-  const peer = await app.client.waitForPeer("db");
+  const peer = await app.client.waitForPeer("db", AbortSignal.timeout(15_000));
   console.log(peer.DNSName, db.addresses);
   const api = mesh.managementClient();
   console.log(await api.listTailnetDevices({ filters: { hostname: "db" } }));
@@ -53,6 +53,10 @@ try {
   await mesh.close();
 }
 ```
+
+`waitForPeer` waits up to 15 seconds for the database node to appear
+online. Check the application on port 5432 separately once the peer is
+visible. The `finally` block closes the mesh if the wait times out.
 
 See [Local networking](docs/local.md) for TCP services, enrollment, grants, and lifecycle details.
 
