@@ -3,7 +3,7 @@
 [Quick start](README.md#run-the-demo) · [Project overview](README.md)
 
 - **[Launch a demo](README.md#run-the-demo)** Exchange a message between two local nodes on a trusted development machine.
-- **[Embed a mesh](README.md#start-a-mesh-in-your-application)** Start a userspace network from your Node.js application.
+- **[Embed a mesh](docs/usage.md#start-a-mesh-in-your-application)** Start a userspace network from your Node.js application.
 - **[Manage a tailnet](README.md#use-the-hosted-api)** Call the hosted Tailscale API through a typed client.
-- **[Use the CLI](README.md#command-line)** Preview API requests offline and manage the network from the terminal.
-- **[Measure performance](README.md#measure-performance)** Run the local benchmark and compare results.
+- **[Use the CLI](docs/usage.md#command-line)** Preview API requests offline and manage the network from the terminal.
+- **[Measure performance](docs/usage.md#measure-performance)** Run the local benchmark and compare results.
