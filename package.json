@@ -2,6 +2,13 @@
   "name": "tailscale-typescript",
   "version": "0.1.0",
   "description": "Automate a Tailscale network, connect to a local daemon, or run a private development mesh from TypeScript.",
+  "keywords": [
+    "tailscale",
+    "networking",
+    "vpn",
+    "mesh",
+    "typescript"
+  ],
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
@@ -10,6 +17,7 @@
   "files": [
     "dist",
     "docs",
+    "FEATURES.md",
     "NOTICE",
     "LICENSE"
   ],
