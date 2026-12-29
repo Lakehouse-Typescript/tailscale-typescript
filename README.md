@@ -1,6 +1,6 @@
-# Tailscale TypeScript — Tailnet API client and local mesh networks
+# Tailscale TypeScript
 
-Manage a hosted tailnet with a typed API client, talk to a local Tailscale daemon or build a development mesh on one Linux machine. TypeScript handles coordination and relaying. The official `tailscaled` process provides WireGuard and peer discovery.
+Manage a hosted tailnet, talk to a local Tailscale daemon or connect two peers on one Linux machine. For a local network, TypeScript handles coordination and relaying. The official `tailscaled` daemon handles WireGuard and peer discovery.
 
 Node.js 22.15+ · [`tailscale-typescript` on npm](https://www.npmjs.com/package/tailscale-typescript) · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/tailscale-typescript/blob/main/FEATURES.md) · [Mesh and API examples](docs/usage.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE) · [Notices](NOTICE)
 
@@ -8,7 +8,7 @@ Node.js 22.15+ · [`tailscale-typescript` on npm](https://www.npmjs.com/package/
 
 ## Quick start
 
-Use a trusted Linux checkout with OpenSSL 3 and the [Tailscale daemon](https://pkgs.tailscale.com/stable/). Put `tailscaled` on `PATH` or set `TAILSCALED` to its absolute path.
+To connect two local peers, use a trusted checkout on Linux with OpenSSL 3 and the [Tailscale daemon](https://pkgs.tailscale.com/stable/). Put `tailscaled` on `PATH` or set `TAILSCALED` to its absolute path.
 
 ```sh
 "${TAILSCALED:-tailscaled}" --version
@@ -16,11 +16,13 @@ npm ci
 npm run demo
 ```
 
-The demo enrolls Alice and Bob, grants Alice access to port 8443 and sends a message to `bob.mesh.test`. Look for `"received": "hello from alice"`. The demo runs as a regular user and closes both temporary daemons on completion.
+Alice can reach Bob on port 8443 at `bob.mesh.test`. When the message arrives, Bob’s side reports `"received": "hello from alice"`.
+
+Both daemons run under your user account and shut down when the demo finishes.
 
 ## Use the hosted API
 
-Install the client in your Node.js project.
+To manage a hosted tailnet, install the client directly in your Node.js project.
 
 ```sh
 npm install tailscale-typescript

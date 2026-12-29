@@ -30,6 +30,9 @@ Management API                    TS_API_TOKEN or TS_CLIENT_ID and TS_CLIENT_SEC
 Options:
   -h, --help  Show this help
   --version   Print the version
+
+Example:
+  ${cliName} operations listTailnetDevices
 `;
 function print(value: unknown) {
   if (value !== undefined) console.log(JSON.stringify(value, null, 2));
