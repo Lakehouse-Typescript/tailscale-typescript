@@ -2,7 +2,7 @@
 
 Manage a hosted tailnet, talk to a local Tailscale daemon or connect two peers on one Linux machine. For a local network, TypeScript handles coordination and relaying. The official `tailscaled` daemon handles WireGuard and peer discovery.
 
-Node.js 22.15+ · [`tailscale-typescript` on npm](https://www.npmjs.com/package/tailscale-typescript) · [Quick start](#quick-start) · [CLI](#command-line) · [Features](https://github.com/Lakehouse-Typescript/tailscale-typescript/blob/main/FEATURES.md) · [Mesh and API examples](docs/usage.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE) · [Notices](NOTICE)
+Node.js 22.15+ · [`tailscale-typescript` on npm](https://www.npmjs.com/package/tailscale-typescript) · [Quick start](#quick-start) · [Install from source](#install-from-source) · [CLI](#command-line) · [Features](https://github.com/Lakehouse-Typescript/tailscale-typescript/blob/main/FEATURES.md) · [Mesh and API examples](docs/usage.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE) · [Notices](NOTICE)
 
 <a id="run-the-demo"></a>
 
@@ -37,3 +37,15 @@ After `npm run build`, use `node dist/cli.js --help` for options or `node dist/c
 Run `node dist/cli.js operations listTailnetDevices` to look up the hosted API operation. Use `status` for the local daemon’s view of its peers.
 
 [Start a mesh](docs/usage.md#start-a-mesh-in-your-application) · [Local networking](docs/local.md) · [Command line](docs/usage.md#command-line) · [Benchmarks](docs/usage.md#measure-performance)
+
+## Install from source
+
+From the repository root, install this checkout in a temporary project. The last command prints the version of the installed `tailscale` CLI.
+
+```sh
+npm install
+app=$(mktemp -d)
+npm pack --silent --pack-destination "$app"
+npm --prefix "$app" install "$app"/*.tgz
+"$app/node_modules/.bin/tailscale" --version
+```

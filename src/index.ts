@@ -16,6 +16,7 @@ export type {
   Operation,
   Schemas,
   FilterValue,
+  Route,
 } from "./generated.js";
 export type Device = Schemas["Device"];
 export type User = Schemas["User"];
@@ -399,3 +400,5 @@ export function isTailscaleError(
     (statuses.length === 0 || statuses.includes(error.status))
   );
 }
+
+export type { Args as OperationArgs };
