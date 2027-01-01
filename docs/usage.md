@@ -9,7 +9,7 @@
 | `tailscale-typescript/control` | In-memory, single-host coordination server with MagicDNS, port grants, a DERP relay and STUN |
 | `tailscale` | Command line for local networks, daemon status and management API calls |
 
-The implementation uses TypeScript for coordination and relaying. The official `tailscaled` process provides WireGuard, peer discovery, and the userspace network stack. Use the experimental local server for development with trusted processes on one machine.
+The implementation uses TypeScript for coordination and relaying. The official `tailscaled` process provides WireGuard, peer discovery, and the userspace network stack. Use the local preview server for development with trusted processes on one machine.
 
 ## Start a mesh in your application
 

@@ -51,4 +51,4 @@ For a separately managed process, call `mesh.issueKey(60_000, "worker")` and pas
 
 Use `mesh.managementClient()` for local device and key workflows. The server implements `listTailnetDevices`, `getDevice`, `deleteDevice`, `listTailnetKeys`, `createKey`, `getKey` and `deleteKey`. It accepts `-` or `mesh.test` as the tailnet. Local API-created keys are preauthorized, single-use and ephemeral. The create response carries the secret once. Protect this client as an administrator capability.
 
-The development server keeps its registry, access rules and identities in memory. Use the hosted service for persistent, multi-host deployments. The protocol implementation is experimental and awaits independent security review.
+The development server keeps its registry, access rules and identities in memory. Use the hosted service for persistent, multi-host deployments. Treat this protocol preview as development software pending independent security review.
