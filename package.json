@@ -1,6 +1,6 @@
 {
   "name": "tailscale-typescript",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Automate a Tailscale network, connect to a local daemon, or run a private development mesh from TypeScript.",
   "keywords": [
     "tailscale",
