@@ -1,6 +1,8 @@
 # Tailscale TypeScript — Mesh and API examples
 
-[Project and setup](../README.md)
+[Project overview](../README.md) · [Quick start](../README.md#quick-start) · [CLI](../README.md#command-line) · [Features](../FEATURES.md)
+
+[Start a mesh in your application](#start-a-mesh-in-your-application) · [Use the hosted API](#use-the-hosted-api) · [Command line](#command-line) · [Handle errors](#handle-errors) · [Development](#development) · [Measure performance](#measure-performance)
 
 | Entry point | What it does |
 | --- | --- |

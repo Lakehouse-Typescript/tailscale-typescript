@@ -1,6 +1,6 @@
 # Tailscale TypeScript features
 
-[Quick start](README.md#run-the-demo) · [Project overview](README.md)
+[Project overview](README.md) · [Quick start](README.md#quick-start) · [CLI](README.md#command-line) · [Guide](docs/usage.md)
 
 - **[Launch a demo](README.md#run-the-demo)** Exchange a message between two local nodes on a trusted development machine.
 - **[Embed a mesh](docs/usage.md#start-a-mesh-in-your-application)** Start a userspace network from your Node.js application.

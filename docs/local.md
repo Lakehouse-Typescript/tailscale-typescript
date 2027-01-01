@@ -1,5 +1,7 @@
 # Local networking
 
+[Project overview](../README.md) · [Quick start](../README.md#quick-start) · [CLI](../README.md#command-line) · [Features](../FEATURES.md) · [Guide](usage.md)
+
 ## Choose a connection
 
 `new LocalClient()` uses `/var/run/tailscale/tailscaled.sock`. Pass `{ socketPath }` to select a specific daemon. The CLI accepts `TS_SOCKET` or `--socket`. The socket grants access to the daemon according to the operating system's permissions.

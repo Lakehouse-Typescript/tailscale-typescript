@@ -1,5 +1,7 @@
 # Management API
 
+[Project overview](../README.md) · [Quick start](../README.md#quick-start) · [CLI](../README.md#command-line) · [Features](../FEATURES.md) · [Guide](usage.md)
+
 The management client uses the operation names in the [official API schema](https://api.tailscale.com/api/v2?outputOpenapiSchema=true). The snapshot covers 93 operations on 60 paths. Use `operations` to enumerate names and `describe(name)` for HTTP methods, paths and parameters. `Inputs`, `Outputs` and `Schemas` expose the generated TypeScript contracts. Each operation accepts a single input object followed by optional request settings.
 
 ## Check a request offline

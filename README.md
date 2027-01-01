@@ -8,7 +8,7 @@ Node.js 22.15+ · [`tailscale-typescript` on npm](https://www.npmjs.com/package/
 
 ## Quick start
 
-To connect two local peers, use a trusted checkout on Linux with OpenSSL 3 and the [Tailscale daemon](https://pkgs.tailscale.com/stable/). Put `tailscaled` on `PATH` or set `TAILSCALED` to its absolute path.
+Connect Alice to Bob on port 8443. Start from a trusted checkout on Linux with OpenSSL 3 and the [Tailscale daemon](https://pkgs.tailscale.com/stable/). Put `tailscaled` on `PATH` or set `TAILSCALED` to its absolute path.
 
 ```sh
 "${TAILSCALED:-tailscaled}" --version
@@ -40,7 +40,18 @@ Run `node dist/cli.js operations listTailnetDevices` to look up the hosted API o
 
 ## Install from source
 
-From the repository root, install this checkout in a temporary project. The last command prints the version of the installed `tailscale` CLI.
+### Run the local CLI
+
+After `npm install` and `npm run build` in the repository root, use these commands to see the options and version for `tailscale`.
+
+```sh
+npm run --silent cli -- --help
+npm run --silent cli -- --version
+```
+
+### Test the npm archive
+
+Pack the checkout and install the archive in a temporary project. The final command prints the version of `tailscale` from that project.
 
 ```sh
 npm install
