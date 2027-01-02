@@ -1,4 +1,4 @@
-# Tailscale TypeScript
+# Tailscale TypeScript - Manage tailnets and run local mesh networks
 
 Manage a hosted tailnet, talk to a local Tailscale daemon or connect two peers on one Linux machine. For a local network, TypeScript handles coordination and relaying. The official `tailscaled` daemon handles WireGuard and peer discovery.
 
